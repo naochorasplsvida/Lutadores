@@ -1,0 +1,83 @@
+/* Início: eventos de toque/clique e abertura do jogo */
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  tap();
+  const d=b.dataset;
+  if(d.sec){cfgSec=d.sec;$('cfgBody').scrollTop=0;return drawCfg()}
+  if(d.fs){store.set('fspd',+d.fs);return drawCfg()}
+  if(d.go){if(d.go==='cal')calM=null;if(d.go==='config'){cfgSec=null;cfgFrom='menu'}if(d.go==='saves')savesFrom='hub';return go(d.go)}
+  if(d.t){tab=d.t;return drawCreator()}
+  if(d.pv){pv=d.pv;return drawCreator()}
+  if(d.k){draft[d.k]=+d.v;return drawCreator()}
+  if(d.s){cfg[d.s]=!cfg[d.s];store.set('cfg',cfg);applyCfg();return drawCfg()}
+  if(d.ck){cfg[d.ck]=d.cval;store.set('cfg',cfg);applyCfg();if(d.ck==='orient')lockOrient(true);return drawCfg()}
+  if(d.train)return train(+d.train);
+  if(d.qhelp){qHelp=d.qhelp==='1';return drawQMenu()}
+  if(d.qe){pref().env=d.qe;store.set('mg',mgPref);return drawQMenu()}
+  if(d.qt||d.qd){const p=pref();if(d.qt)p.time=+d.qt;else p.dif=+d.qd;store.set('mg',mgPref);return drawQMenu()}
+  if(d.load){const s=saves.find(x=>x.id===d.load);if(!s)return;
+    return ask(`Carregar o save de ${full(s.game.char)} (dia ${s.game.day+1})? O progresso atual que não foi salvo será perdido.`,'Cancelar','Carregar',()=>{game=fixGame(JSON.parse(JSON.stringify(s.game)));if(!game)return toast('Esse save está corrompido');persist();toast('Save carregado');go('hub')})}
+  if(d.loadarch){const i=+d.loadarch,a=archives[i];if(!a)return;
+    return ask(`Voltar para a carreira de ${full(a.game.char)} (dia ${a.game.day+1})?${game||saves.length?' A carreira atual vai para Carreiras anteriores e só o último save dela fica guardado.':''}`,'Cancelar','Carregar',()=>{
+      archives.splice(i,1);archiveCurrent();saves=[a];store.set('saves',saves);store.set('archs',archives);
+      game=fixGame(JSON.parse(JSON.stringify(a.game)));persist();toast('Carreira carregada');go('hub')})}
+  if(d.delarch)return ask('Apagar o save desta carreira anterior? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{archives.splice(+d.delarch,1);store.set('archs',archives);drawSaves()});
+  if(d.delsave)return ask('Apagar este save? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{saves=saves.filter(x=>x.id!==d.delsave);store.set('saves',saves);drawSaves()});
+  switch(b.id){
+    case 'menuSaves':savesFrom='menu';return go('saves');
+    case 'savesBack':return go(savesFrom==='menu'||!game?'menu':'hub');
+    case 'cont':{
+      if(game)return go('hub');
+      const src=saves[0]||archives[0];if(!src)return;if(!saves.length){archives.shift();saves=[src];store.set('saves',saves);store.set('archs',archives)}
+      game=JSON.parse(JSON.stringify(src.game));persist();return go('hub')}
+    case 'play':
+      if(game||saves.length)return ask(`Você já tem uma carreira salva${game?' com '+full(game.char):''}. Quer mesmo criar outro lutador? Os saves atuais serão apagados e só o último save fica guardado em "Carreiras anteriores", separado dos novos.`,'Cancelar','Criar novo',()=>{draft={...DEF};go('criar')});
+      return go('criar');
+    case 'rand':Object.assign(draft,{skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length)});return drawCreator();
+    case 'ok':
+      if(!draft.first.trim()){$('err').textContent='Dê um nome ao seu lutador.';return $('fFirst').focus()}
+      if(!draft.last.trim()){$('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
+      draft.first=draft.first.trim();draft.last=draft.last.trim();store.set('char',draft);
+      newGame();return go('hub');
+    case 'goFight':if(left()>0){game.day=game.next.day;persist()}return go('vs');
+    case 'fight':return go('arena');
+    case 'aSpd':F&&(F.speed=F.speed>=4?1:F.speed*2,store.set('fspd',F.speed),$('aSpd').textContent=F.speed+'x');return;
+    case 'qteGo':return qteBegin();
+    case 'qteQuick':{const st=MG[qMode].s,g=1+(Math.random()<.35?1:0);game.stats[st]+=g;game.day++;persist();qteLeave();
+      return toast(left()<=0?`+${g} ${ST[st]} · Hoje é dia de luta!`:`+${g} ${ST[st]} · ${fmt(game.day)}`)}
+    case 'qteDone':return qteLeave();
+    case 'qteBack':
+      if(Q&&Q.state==='run'){Q.state='pause';Q.pa=performance.now();return ask('Treino pausado. Sair? Ele não vai contar e o dia não passa.','Continuar treino','Sair',qteLeave,qResume)}
+      return qteLeave();
+    case 'calPrev':return calMove(-1);
+    case 'calNext':return calMove(1);
+    case 'saveNow':addSave('manual');toast('Jogo salvo');return drawSaves();
+    case 'hubGear':cfgSec=null;cfgFrom='hub';return go('config');
+    case 'cfgBack':if(cfgSec&&!wide()){cfgSec=null;return drawCfg()}return go(cfgFrom==='hub'&&game?'hub':'menu');
+    case 'delAll':return ask('Apagar todos os dados do jogo? Carreira, saves e carreiras anteriores serão removidos. Isso não pode ser desfeito.','Cancelar','Apagar tudo',()=>{game=null;saves=[];archives=[];['game','saves','archs','arch','char'].forEach(k=>store.del(k));draft={...DEF};toast('Dados apagados')});
+    case 'del':return ask('Apagar a carreira atual? Os saves continuam guardados.','Cancelar','Apagar',()=>{game=null;store.del('game');toast('Carreira apagada')});
+    case 'mNo':$('modal').hidden=true;return mCb.no?.();
+    case 'mYes':$('modal').hidden=true;return mCb.yes?.();
+  }
+});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').hidden=true;mCb.no?.()}});
+['fFirst','fLast'].forEach(id=>$(id).addEventListener('input',e=>{draft[id==='fFirst'?'first':'last']=e.target.value;$('prevName').textContent=full(draft);$('err').textContent=''}));
+
+/* saiu do app (notificação, trocou de aba) no meio do treino: pausa em vez de deixar o tempo correr */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='qte'&&Q&&Q.state==='run')$('qteBack').click()});
+document.addEventListener('input',e=>{if(e.target.id==='vol'){cfg.vol=+e.target.value;store.set('cfg',cfg);$('volTxt').textContent=cfg.vol+'%'}});
+
+function start(d){
+  d=d||{};
+  cfg=cleanCfg(store.get('cfg',{}));store.set('cfg',cfg);applyCfg();
+  game=fixGame(d.game!==undefined?d.game:store.get('game',null));
+  const arr=v=>Array.isArray(v)?v:[],okS=x=>x&&typeof x==='object'&&fixGame(x.game);
+  saves=arr(store.get('saves',[])).filter(okS);mgPref=cleanPrefs(store.get('mg',{}));store.set('mg',mgPref);
+  archives=arr(store.get('archs',null)??(store.get('arch',null)?[store.get('arch',null)]:[])).filter(okS);
+  draft=cleanChar(d.draft||store.get('char',{}));
+  tab=d.tab||'corpo';calM=d.calM||null;
+  go(d.scr==='qte'?'treino':d.scr==='arena'?'vs':d.scr&&$(d.scr)?d.scr:'menu');
+}
+window.claude?.hot?.snapshot(()=>({scr,tab,draft,game,calM}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

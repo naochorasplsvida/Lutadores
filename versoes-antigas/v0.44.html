@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lutadores</title>
+<meta name="claude:search" content="Jogo de luta simples para celular e PC, feito em HTML, em que o jogador cria um lutador, treina seus atributos e enfrenta adversários. Tem criação de personagem com cabelo, barba e cores, tela de treino com minigames: saco de pancada, pular corda com uma barra de tempo, corrida na rua desviando de obstáculos e esquiva em primeira pessoa contra o treinador, calendário com o dia da luta, tela de confronto com público, hype e dificuldade, lutas automáticas num ringue com plateia, vida e estamina, e saves com salvamento automático. Visual de arena em vermelho escuro com detalhes amarelos e lutadores em estilo cartoon.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#7a1118;--deep:#4a080d;--dk:#2d0508;--ink:#fff3e3;--soft:#f3c9b8;--acc:#ffc93c;--line:#2a0507;--t:"Russo One",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+h1,h2,h3{font-family:var(--t);font-weight:400;margin:0;line-height:1.05}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.scr[hidden]{display:none}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none}
+.top h2{font-size:22px;flex:1}
+.back{width:44px;height:44px;flex:none;border-radius:12px;background:var(--deep);display:grid;place-items:center;font-size:22px}
+.pill{font-size:13px;background:var(--deep);border-radius:20px;padding:6px 12px;color:var(--soft);white-space:nowrap}
+.page{flex:1;overflow-y:auto;padding:4px 16px 24px;width:min(100%,560px);align-self:center;-webkit-overflow-scrolling:touch}
+.btn{display:block;width:100%;min-height:58px;border-radius:16px;font-family:var(--t);font-size:22px;letter-spacing:.5px;background:var(--deep);color:var(--ink);box-shadow:0 6px 0 var(--line);transition:transform .08s,box-shadow .08s;padding:0 10px}
+.btn:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 var(--line)}
+.btn.main{background:var(--acc);color:#3a0609}
+.btn[hidden]{display:none}
+.sec{font-size:20px;color:var(--acc);margin:22px 0 10px}
+.card{background:var(--deep);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.lbl{font-size:13px;color:var(--soft);display:block}
+.stat{display:grid;grid-template-columns:6.8em minmax(0,1fr) 2.2em;align-items:center;gap:10px;font-size:15px}
+.stat b{text-align:right}
+.bar{height:10px;border-radius:5px;background:var(--dk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .3s}
+.anim .bob{animation:bob 2.4s ease-in-out infinite;transform-origin:100px 250px}
+@keyframes bob{50%{transform:translateY(3px) scaleY(.985)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="anim">
+<div id="fps" hidden></div>
+
+<!-- MENU -->
+<style>
+#menu{background:radial-gradient(ellipse 70% 45% at 50% 46%,#b3222b 0,transparent 70%),var(--bg);align-items:center;overflow:hidden}
+#menu .logo{text-align:center;margin-top:clamp(66px,9dvh,84px);flex:none}
+#menu h1{font-size:clamp(44px,13vw,72px);color:var(--acc);text-shadow:0 5px 0 var(--line);letter-spacing:1px}
+#menu .logo p{margin:6px 0 0;color:var(--soft);font-size:15px}
+#menu .stage{flex:1;width:100%;display:grid;place-items:center;position:relative;min-height:0}
+#menu .stage svg{height:100%;max-height:420px;width:auto;filter:drop-shadow(0 10px 0 rgba(0,0,0,.25))}
+#menu .stage::after{content:"";position:absolute;left:0;right:0;bottom:6%;height:3px;background:repeating-linear-gradient(90deg,var(--acc) 0 26px,transparent 26px 40px);opacity:.35}
+#menu nav{width:min(100%,420px);padding:8px 22px 22px;display:grid;gap:16px;flex:none}
+#menu .gear{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:48px;height:48px;border-radius:14px;background:var(--deep);color:var(--ink);display:grid;place-items:center;z-index:2;box-shadow:0 4px 0 var(--line)}
+#menu .gear:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#menu .ver{font-size:13px;color:var(--soft);opacity:.8;padding-bottom:10px;flex:none}
+</style>
+<section class="scr" id="menu">
+  <button class="gear" data-go="config" aria-label="Configurações"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="logo"><h1>LUTADORES</h1><p>Crie, treine e evolua seu lutador</p></div>
+  <div class="stage" id="menuFighter"></div>
+  <nav>
+    <button class="btn main" id="cont" hidden>Continuar carreira</button>
+    <button class="btn main" id="play">Jogar</button>
+    <button class="btn" id="menuSaves">Saves</button>
+    <button class="btn" data-go="config">Configurações</button>
+  </nav>
+  <div class="ver">Versão 0.44</div>
+</section>
+
+<!-- CRIAR PERSONAGEM -->
+<style>
+#criar .body{flex:1;display:flex;flex-direction:column;min-height:0}
+#criar .prev{flex:none;height:clamp(212px,calc(30dvh + 42px),340px);padding-top:26px;display:grid;place-items:center;background:radial-gradient(ellipse 50% 60% at 50% 55%,#a51d26,transparent 75%);position:relative}
+#criar .prev svg{height:100%;width:auto}
+#criar .prev{padding-bottom:42px}
+.pvw{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(42,5,7,.55);white-space:nowrap}
+.pvw button{font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:9px;color:var(--soft)}
+.pvw button.on{background:var(--acc);color:var(--line)}
+#criar .nm{position:absolute;top:2px;left:0;right:0;text-align:center;font-family:var(--t);font-size:18px;color:var(--acc);text-shadow:0 2px 0 var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
+#criar .form{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--deep);border-radius:22px 22px 0 0;padding:14px 16px 0}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.names input{display:block;width:100%;margin-top:4px;height:46px;border-radius:12px;border:2px solid #6e1218;background:var(--dk);color:var(--ink);font:500 16px Rubik,sans-serif;padding:0 12px}
+.names input::placeholder{color:#9b6a66}
+.err{color:var(--acc);font-size:13px;min-height:18px;margin:4px 0 0}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex:none}
+.tabs button{flex:1;height:44px;border-radius:12px;font-weight:700;font-size:15px;background:var(--dk);color:var(--soft)}
+.tabs button.on{background:var(--acc);color:#3a0609}
+.opts{flex:1;overflow-y:auto;padding:5px 5px 12px;margin:0 -5px}
+.row{margin-bottom:14px}
+.row p{margin:0 0 7px;font-weight:500;font-size:15px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.dot{width:44px;height:44px;border-radius:50%;background:var(--c);border:3px solid var(--dk);box-shadow:0 0 0 2px #6e1218}
+.dot.on{box-shadow:0 0 0 3px var(--acc);border-color:var(--deep)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;background:var(--dk);font-weight:500;font-size:15px}
+.chip.on{background:var(--ink);color:#3a0609}
+.foot{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:12px 16px 16px;background:var(--deep)}
+.foot .btn{font-size:19px;min-height:54px}
+@media(min-width:820px){
+ #criar .body{flex-direction:row;padding:0 20px 20px;gap:20px}
+ #criar .prev{flex:1;height:auto;border-radius:22px}
+ #criar .form{flex:0 0 440px;margin-bottom:82px}
+ #criar .foot{position:absolute;right:20px;bottom:20px;width:440px;border-radius:0 0 22px 22px}
+}
+</style>
+<section class="scr" id="criar">
+  <div class="top"><button class="back" data-go="menu" aria-label="Voltar">‹</button><h2>Criar personagem</h2></div>
+  <div class="body">
+    <div class="prev"><div id="prevSvg" style="height:100%"></div><div class="nm" id="prevName"></div><div class="pvw" id="pvw" role="group" aria-label="Ver o lutador"><button data-pv="f">Frente</button><button data-pv="l">Lado esq.</button><button data-pv="r">Lado dir.</button><button data-pv="b">Costas</button></div></div>
+    <div class="form">
+      <div class="names">
+        <label class="lbl">Nome<input id="fFirst" maxlength="14" autocomplete="off" placeholder="Ex.: Rafael"></label>
+        <label class="lbl">Sobrenome<input id="fLast" maxlength="14" autocomplete="off" placeholder="Ex.: Tigre"></label>
+      </div>
+      <p class="err" id="err"></p>
+      <div class="tabs" id="tabs"><button data-t="corpo">Corpo</button><button data-t="cabelo">Cabelo</button><button data-t="roupa">Roupa</button></div>
+      <div class="opts" id="opts"></div>
+    </div>
+  </div>
+  <div class="foot"><button class="btn" id="rand">Aleatório</button><button class="btn main" id="ok">Confirmar</button></div>
+</section>
+
+<!-- HUB (depois de criar): opções à esquerda, lutador no meio, status à direita -->
+<style>
+.tgear{width:44px;height:44px;flex:none;border-radius:12px;background:var(--deep);color:var(--ink);display:grid;place-items:center}
+.hubg{flex:1;overflow-y:auto;padding:4px 16px 20px;width:min(100%,560px);align-self:center;display:grid;gap:12px;grid-template-areas:"fig" "stat" "opts";align-content:start}
+.hfig{grid-area:fig;display:grid;justify-items:center;text-align:center;background:radial-gradient(ellipse 50% 60% at 50% 45%,#a51d26,transparent 72%)}
+.hfig .fig{height:clamp(150px,26dvh,240px)}
+.hfig .fig svg{height:100%;width:auto}
+.hfig h3{font-size:24px;color:var(--acc);margin-top:4px;overflow-wrap:anywhere}
+.hfig p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+.hstat{grid-area:stat;margin:0}
+.hstat h3{font-size:18px;color:var(--acc);margin-bottom:10px}
+.hstat .pw{margin:10px 0 0;font-size:14px;color:var(--soft)}
+.hstat .pw b{color:var(--ink)}
+.hopts{grid-area:opts;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.hopts .btn{font-size:18px;min-height:54px}
+.hgo{grid-column:1/-1;padding:8px 12px!important;min-height:64px!important}
+.hgo span{display:block;font-size:21px}
+.hgo small{display:block;font:500 13px Rubik,sans-serif;opacity:.85;margin-top:2px}
+</style>
+<section class="scr" id="hub">
+  <div class="top"><button class="back" data-go="menu" aria-label="Menu">‹</button><h2>Carreira</h2><span class="pill" id="hubDay"></span><button class="tgear" id="hubGear" aria-label="Configurações"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="hubg">
+    <nav class="hopts">
+      <button class="btn main hgo" id="goFight"><span id="goTxt">Ir direto para a luta</span><small id="goSub"></small></button>
+      <button class="btn" data-go="treino">Treinar</button>
+      <button class="btn" data-go="cal">Calendário</button>
+      <button class="btn" data-go="saves">Salvar</button>
+      <button class="btn" data-go="social">Redes sociais</button>
+    </nav>
+    <div class="hfig"><div class="fig" id="hubFig"></div><h3 id="hubName"></h3><p id="hubRec"></p></div>
+    <div class="card hstat"><h3>Status</h3><div class="stats" id="hubStats"></div><p class="pw" id="hubPow"></p></div>
+  </div>
+</section>
+
+<!-- TREINO -->
+<style>
+.tr{display:block;width:100%;text-align:left;background:var(--deep);border-radius:18px;padding:14px 16px;margin-bottom:10px;box-shadow:0 5px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.tr:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.tr .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tr b{font-family:var(--t);font-weight:400;font-size:18px}
+.tr em{font-style:normal;font-size:13px;font-weight:700;color:#3a0609;background:var(--acc);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.tr p{margin:4px 0 8px;font-size:14px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin:0 0 12px}
+</style>
+<section class="scr" id="treino">
+  <div class="top"><button class="back" data-go="hub" aria-label="Voltar">‹</button><h2>Treinar</h2><span class="pill" id="trDay"></span></div>
+  <div class="page"><p class="note" id="trNote"></p><div id="trList"></div></div>
+</section>
+
+<!-- MINIGAMES DE TREINO -->
+<style>
+#qte{background:#5e0d13;overflow:hidden;touch-action:manipulation}
+.timer{font:400 22px var(--t);color:var(--acc);background:var(--deep);border-radius:12px;padding:6px 12px;min-width:68px;text-align:center}
+.timer.low{color:var(--bad)}
+.qclock{align-self:center;flex:none;position:relative;z-index:1;margin-top:-2px}
+.hud{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:13px;color:var(--soft);padding:6px 0 0;flex:none;position:relative;z-index:1}
+.hud b{color:var(--ink)}
+#qte.pre .qclock,#qte.pre .hud{visibility:hidden}
+#qte .top{position:relative;z-index:1}
+.gym{flex:1;min-height:0;position:relative;container-type:size;width:min(100%,560px);align-self:center;touch-action:manipulation;overflow-x:visible;overflow-y:clip}
+.scene{position:absolute;bottom:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);pointer-events:none}
+.gym{--fh:min(64cqh,74cqw);--bh:min(68cqh,92cqw);--gx:calc((100cqw - var(--fh)*.6 - var(--bh)*.4)/2)}
+.qf{position:absolute;left:var(--gx);bottom:8%;height:var(--fh);aspect-ratio:200/262;transition:transform .06s ease-out;will-change:transform}
+.qf div{height:100%}
+.qf svg{height:100%;width:auto;display:block;overflow:visible}
+.qf .p2,.qf .p3,.qf.punch .p1,.qf.punchL .p1{display:none}
+.qf.punch .p2,.qf.punchL .p3{display:block}
+.qf.punch{transform:translateX(7%)}
+.qf.punchL{transform:translateX(11%) rotate(3deg)}
+[data-mode=corda] .qf{left:42%;margin-left:calc(min(64cqh,74cqw)*-.3817);transition:none}
+.bag{position:absolute;left:calc(var(--gx) + var(--fh)*.6);bottom:22%;height:var(--bh);aspect-ratio:120/300}
+.bag::before{content:"";position:absolute;left:calc(50% - 2px);bottom:99%;width:4px;height:100cqh;background:repeating-linear-gradient(0deg,#9aa0a6 0 7px,transparent 7px 11px)}
+#bagSvg{height:100%;width:auto;display:block;transform-origin:50% 0;will-change:transform}
+.rbar{position:absolute;right:7%;bottom:12%;height:min(56cqh,84cqw);width:46px;display:none;pointer-events:none;border:3px solid var(--line);border-radius:10px;background:repeating-conic-gradient(#3a0a10 0 25%,#5a141c 0 50%) 0 0/15px 15px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.gz{position:absolute;left:0;right:0;background:var(--good);box-shadow:0 0 14px rgba(34,197,94,.7);border-block:2px solid #bbf7d0}
+.gz::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#14532d}
+.gz.q{opacity:.5}
+.gz[hidden],.rtag[hidden]{display:none}
+.cur{position:absolute;left:-12px;right:-12px;height:5px;margin-bottom:-2.5px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px var(--line),0 0 10px #fff}
+.rtag{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;font:400 15px var(--t);color:var(--goodl);white-space:nowrap;text-shadow:0 2px 0 var(--line)}
+[data-mode=corda] .bag{display:none}
+[data-mode=corda] .rbar{display:block}
+/* corrida e esquiva */
+.gym[data-mode=corrida],.gym[data-mode=esquiva]{width:100%}
+.runw,.fpw,.ctl{display:none}
+[data-mode=corrida] .runw,[data-mode=esquiva] .fpw{display:block}
+[data-mode=corrida] .ctl,[data-mode=esquiva] .ctl{display:flex}
+[data-mode=corrida] .qf,[data-mode=esquiva] .qf,[data-mode=corrida] .bag,[data-mode=esquiva] .bag{display:none}
+.runw{position:absolute;inset:0;overflow:hidden;background:#2a0610}
+.tz{position:absolute;top:0;bottom:0;width:38%;z-index:1;pointer-events:none;overflow:visible;display:flex;align-items:flex-end;justify-content:center;background:rgba(255,255,255,0);transition:background .25s}
+.tz.l{left:0;border-radius:0 16px 16px 0}.tz.r{right:0;border-radius:16px 0 0 16px}
+.tz.nx{background:rgba(255,201,60,.05)}
+.tz.beat{background:rgba(255,201,60,.24)}
+.tz.tap{background:rgba(255,255,255,.13);transition:none}.tz.bad{background:rgba(255,70,70,.24);transition:none}
+.tzi{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transition:opacity .3s;font:400 15px var(--t);color:#fff;text-shadow:0 2px 0 var(--line);margin-bottom:max(18px,13%);white-space:nowrap}
+.tzi svg{width:62px;height:25px;fill:#fff;filter:drop-shadow(0 2px 0 var(--line))}
+.tz.nx .tzi{opacity:.35}.tz.tap .tzi,.tz.beat .tzi{opacity:1;transition:none}
+.tz.tap .tzi path{animation:tzc .35s ease-out both}.tz.l.tap .tzi path:nth-child(3),.tz.r.tap .tzi path:nth-child(1){animation-delay:0s}
+.tz.tap .tzi path:nth-child(2){animation-delay:.06s}.tz.l.tap .tzi path:nth-child(1),.tz.r.tap .tzi path:nth-child(3){animation-delay:.12s}
+@keyframes tzc{0%{opacity:.25}50%{opacity:1}100%{opacity:.5}}
+.rip{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.28);pointer-events:none;z-index:1;animation:rip .45s ease-out forwards}
+@keyframes rip{from{transform:scale(.2);opacity:1}to{transform:scale(2.2);opacity:0}}
+#runCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[data-mode=corrida]{touch-action:none}
+.tmh{position:absolute;left:10px;right:10px;top:8px;z-index:2;background:rgba(30,2,5,.78);border-radius:14px;padding:8px 12px;display:grid;gap:5px;max-width:520px;margin:0 auto;pointer-events:none}
+.tmtop{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.tmtop b{font:400 14px var(--t);color:var(--acc)}
+.tmr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:12px}
+.tmr b{text-align:right;font-size:12px}
+.tbr{height:9px;border-radius:5px;background:#000;overflow:hidden}
+.tbr i{display:block;height:100%;width:0;border-radius:5px}
+.tbr.me i{background:var(--goodl)}.tbr.rv i{background:var(--info)}.tbr.st i{background:var(--st)}.tbr.st i.low{background:var(--bad)}
+.tmg{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + 110px);width:min(80%,420px);height:16px;border-radius:8px;background:#000;z-index:2;display:none;pointer-events:none}
+.tmz{position:absolute;top:0;bottom:0;background:var(--good);border-radius:8px;opacity:.85}
+.tmg i{position:absolute;top:-5px;width:4px;height:26px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--line)}
+.tmg span{position:absolute;top:18px;font-size:11px;color:var(--soft)}.tmg span:last-of-type{right:0}
+.tme{position:absolute;left:0;right:0;top:calc(8px + 140px);z-index:2;text-align:center;font:400 clamp(28px,8vw,46px) var(--t);text-shadow:0 4px 0 var(--line);display:none;pointer-events:none}
+.tme small{display:block;font:500 14px Rubik,sans-serif;color:var(--ink);text-shadow:0 2px 0 var(--line)}
+.tme.pop2x{animation:fb .5s ease-out}
+@media (orientation:landscape){
+ .tmh{left:12px;right:auto;width:min(320px,34%);margin:0}
+ .tme{left:12px;right:auto;width:min(320px,34%);top:132px;text-align:left;font-size:30px}
+ .tmg{left:12px;transform:none;top:202px;width:min(320px,34%)}
+}
+.fpw{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#4e0a10 0 62%,#3b4a63 62%)}
+.fpv{position:absolute;inset:-6%;transition:transform .16s cubic-bezier(.2,.8,.3,1);will-change:transform}
+.fpv .scene{left:50%;width:150%;transform:translateX(-50%)}
+.fpv.shake{animation:shake .3s}
+@keyframes shake{25%{translate:-14px 6px}50%{translate:12px -6px}75%{translate:-6px 3px}}
+.coach{position:absolute;left:50%;bottom:-30%;height:96%;aspect-ratio:200/262;transform:translateX(-50%);transition:transform .22s cubic-bezier(.3,.7,.3,1);transform-origin:50% 100%;will-change:transform}
+.coach svg{height:100%;width:auto;display:block}
+.atk{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:2;overflow:visible}
+.coach>div{position:absolute;inset:0;height:100%;opacity:0;will-change:opacity}
+.coach[data-p=g] .cg,.coach[data-p=l] .cl,.coach[data-p=r] .cr{opacity:1}
+.bang{position:absolute;transform:translate(-50%,-50%);font:400 clamp(54px,13cqh,110px)/1 var(--t);color:#ff3b3b;-webkit-text-stroke:3px #2a0507;text-shadow:0 5px 0 #2a0507;display:none;z-index:4;pointer-events:none;animation:bang .32s ease-in-out infinite alternate}
+@keyframes bang{to{transform:translate(-50%,-50%) scale(1.25)}}
+.pgl{position:absolute;bottom:-16%;width:min(34cqw,46cqh);aspect-ratio:1/1.3;z-index:3;transition:transform .12s ease-out;pointer-events:none;will-change:transform}
+.pgl svg{width:100%;height:100%;display:block}
+.pgl.l{left:2%;transform:rotate(14deg)}
+.pgl.r{right:2%;transform:scaleX(-1) rotate(14deg)}
+.fpw.blk .pgl.l{transform:translate(42%,-30%) rotate(4deg)}
+.fpw.blk .pgl.r{transform:scaleX(-1) translate(42%,-30%) rotate(4deg)}
+.hitfx{position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(255,40,40,.75);opacity:0;will-change:opacity}
+.hitfx.on{animation:hitfx .45s ease-out}
+@keyframes hitfx{0%{opacity:1}100%{opacity:0}}
+.fphint{position:absolute;left:50%;top:17%;transform:translateX(-50%);z-index:4;font:400 18px var(--t);color:var(--ink);background:rgba(30,2,5,.7);border-radius:10px;padding:4px 12px;display:none}
+.ctl{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;gap:10px}
+.ctl button{position:relative;pointer-events:auto;min-width:128px;height:78px;padding:0 20px;border-radius:20px;font-size:21px!important;background:rgba(30,2,5,.62);border:2px solid rgba(255,243,227,.55);font:400 18px var(--t);color:var(--ink);touch-action:manipulation}
+.ctl button:active,.ctl button.on{background:var(--acc);color:#3a0609;border-color:var(--acc)}
+.ctl .cmid{display:flex;gap:18px;margin:0 auto}
+.ctl button::before{content:"";position:absolute;inset:-22px -14px}
+
+.ball{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(0,0,0,.35),0 0 18px rgba(255,255,255,.6);pointer-events:none}
+.ball[hidden]{display:none}
+.aim{position:absolute;inset:-4px;border-radius:50%;border:4px solid var(--acc);will-change:transform}
+.pow{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;opacity:0;pointer-events:none}
+.pow.on{animation:pow .4s ease-out}
+@keyframes pow{0%{opacity:1;transform:scale(.4)}60%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.2)}}
+.fb{will-change:transform,opacity;position:absolute;left:0;right:0;top:3%;text-align:center;font:400 clamp(26px,8vw,40px) var(--t);text-shadow:0 4px 0 var(--line);opacity:0;pointer-events:none;padding:0 10px;z-index:1}
+.fb small{display:block;font:500 15px Rubik,sans-serif;text-shadow:0 2px 0 var(--line);color:var(--soft)}
+.fb.on{animation:fb .8s ease-out forwards}
+@keyframes fb{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.ov{position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);display:grid;place-items:center;padding:16px;background:rgba(30,2,5,.6);z-index:6}
+.ov[hidden]{display:none}
+.ov .card{width:min(100%,380px);text-align:center;margin:0}
+.ov h3{font-size:24px;color:var(--acc);margin-bottom:8px}
+.ov p{margin:0 0 16px;font-size:15px}
+.grade{font:400 76px var(--t);line-height:1;color:var(--acc);text-shadow:0 5px 0 var(--line)}
+.rates{display:grid;gap:4px;margin:12px 0 16px;font-size:14px;text-align:left}
+.rates div{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:3px}
+.gain{font:400 22px var(--t);margin:12px 0 16px}
+.qm .qb .rates{margin-top:12px}
+.ov{overflow-y:auto}
+.ov .chips{justify-content:center}
+.qm .qa p{margin-bottom:12px}
+.ctl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.ctl2>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px;border-radius:14px;background:rgba(0,0,0,.22);font-size:13px;line-height:1.3;text-align:center}
+.ctl2 .ci{width:28px;height:28px;color:var(--acc)}.ctl2 .ci svg{width:100%;height:100%;display:block}
+.ctl2 b{font-size:13px;color:var(--acc);margin-bottom:2px}
+.ctl2 span:not(.ci){color:var(--ink)}
+.more{min-height:40px;padding:0 14px;color:var(--acc);font-weight:700;font-size:14px;text-decoration:underline}
+.qh{text-align:left!important;width:min(100%,460px)!important}
+.qh h3{text-align:center;margin-bottom:2px}.qh>.lbl{display:block;text-align:center;margin-bottom:10px}
+.qh ol{margin:0 0 16px;padding-left:22px;display:grid;gap:8px;font-size:14.5px;line-height:1.4}
+.qh li::marker{color:var(--acc);font-weight:700}
+.opt{margin:0 0 12px}
+.opt .lbl{margin-bottom:6px}
+.max{font-size:15px}
+.max b{color:var(--acc)}
+.quick{width:100%;min-height:44px;margin-top:12px;color:var(--soft);font-size:14px;text-decoration:underline}
+.timer.hurt{animation:hurt .5s}
+@keyframes hurt{30%{background:#c81d25;color:#fff;transform:scale(1.12)}}
+</style>
+<section class="scr" id="qte">
+  <div class="top"><button class="back" id="qteBack" aria-label="Sair do treino">‹</button><h2 id="qTitle">Treino</h2></div>
+  <div class="qclock"><span class="timer" id="qTime">30s</span></div>
+  <div class="hud"><span>Acertos <b id="qHit">0</b></span><span>Erros <b id="qMiss">0</b></span><span>Ritmo <b id="qSpd">1,0x</b></span><span>Sequência <b id="qCombo">0</b></span></div>
+  <div class="gym" id="gym" data-mode="saco">
+    <svg class="scene" id="scene" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="qf" id="qFig"></div>
+    <div class="bag" id="bag">
+      <svg viewBox="0 0 120 300" xmlns="http://www.w3.org/2000/svg" id="bagSvg" aria-label="Saco de pancada">
+        <path d="M60 0V58" stroke="#9aa0a6" stroke-width="5" stroke-dasharray="7 4"/>
+        <path d="M60 58L28 82M60 58L92 82" stroke="#9aa0a6" stroke-width="4"/>
+        <g stroke="#2a0507" stroke-width="3">
+          <rect x="16" y="78" width="88" height="208" rx="24" fill="#1f1f22"/>
+          <rect x="16" y="104" width="88" height="20" fill="#c81d25"/>
+          <rect x="16" y="244" width="88" height="20" fill="#c81d25"/>
+        </g>
+        <path d="M30 132V236" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".12"/>
+        <path d="M60 128V240" stroke="#55555a" stroke-width="2" stroke-dasharray="5 5"/>
+      </svg>
+    </div>
+    <div class="runw" id="runW"><canvas id="runCv"></canvas>
+      <div class="tz l" id="tzL"><div class="tzi"><svg viewBox="0 0 60 24" aria-hidden="true"><path d="M20 3L8 12L20 21Z"/><path d="M36 3L24 12L36 21Z"/><path d="M52 3L40 12L52 21Z"/></svg><b>Pé esquerdo</b></div></div><div class="tz r" id="tzR"><div class="tzi"><svg viewBox="0 0 60 24" aria-hidden="true"><path d="M8 3L20 12L8 21Z"/><path d="M24 3L36 12L24 21Z"/><path d="M40 3L52 12L40 21Z"/></svg><b>Pé direito</b></div></div>
+      <div class="tmh"><div class="tmtop"><b id="tmVs"></b><span id="tmGoal"></span></div>
+        <div class="tmr"><span>Você</span><div class="tbr me"><i id="tmMe"></i></div><b id="tmMeT">0,00 km</b></div>
+        <div class="tmr"><span id="tmRivN">Rival</span><div class="tbr rv"><i id="tmRiv"></i></div><b id="tmRivT">0,00 km</b></div>
+        <div class="tmr"><span>Fôlego</span><div class="tbr st"><i id="tmSt"></i></div><b></b></div></div>
+      <div class="tmg" id="tmGauge"><div class="tmz" id="tmZone"></div><i id="tmNeedle"></i><span>0</span><span>24 km/h</span></div>
+      <div class="tme" id="tmEvt"></div></div>
+    <div class="fpw" id="fpW"><div class="fpv" id="fpV"><svg class="scene" id="fpScene" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="coach" id="coach" data-p="g"></div><svg class="atk" id="atk" aria-hidden="true"></svg></div><div class="bang" id="bang">!</div><div class="pgl l" id="pgL"></div><div class="pgl r" id="pgR"></div><div class="hitfx" id="hitFx"></div><div class="fphint" id="fpHint"></div></div>
+    <div class="ctl" id="ctl"></div>
+    <div class="rbar" id="rbar"><i class="gz" id="gz0" hidden></i><i class="gz q" id="gz1" hidden></i><i class="cur" id="cur"></i><span class="rtag" id="rbTag" hidden>Duplo!</span></div>
+    <div class="ball" id="ball" hidden><i class="aim" id="aim"></i></div>
+    <svg class="pow" id="pow" viewBox="0 0 100 100"><path d="M50 4L59 34L90 22L70 48L97 62L64 66L70 96L50 74L30 96L36 66L3 62L30 48L10 22L41 34Z" fill="#ffc93c" stroke="#2a0507" stroke-width="3"/><circle cx="50" cy="52" r="13" fill="#fff"/></svg>
+    <div class="fb" id="fb"></div>
+    <div class="ov" id="qOv"></div>
+  </div>
+</section>
+
+<!-- CONFRONTO -->
+<style>
+#vs{background:radial-gradient(ellipse 80% 40% at 50% 62%,#b3222b,transparent 70%),var(--bg)}
+.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 14px;flex:none}
+.info div{background:var(--deep);border-radius:14px;padding:8px 12px}
+.info b{display:block;font-size:16px;line-height:1.25}
+.hype{display:flex;gap:4px;margin-top:5px}
+.hype i{flex:1;height:14px;border-radius:4px;background:var(--dk)}
+.ring{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;padding:6px 8px}
+.side{display:flex;flex-direction:column;align-items:center;text-align:center;height:100%;justify-content:center;min-height:0}
+.side .f{flex:1;min-height:0;max-height:330px;display:grid;place-items:center;width:100%}
+.side .f svg{height:100%;width:auto;max-width:100%}
+.side .f.mir svg{transform:scaleX(-1)}
+.side b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.side span{font-size:13px;color:var(--soft)}
+.x{font:400 clamp(54px,16vw,96px) var(--t);color:var(--acc);text-shadow:0 5px 0 var(--line);padding:0 2px}
+#vs nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:8px 16px 18px;flex:none;width:min(100%,560px);align-self:center}
+</style>
+<section class="scr" id="vs">
+  <div class="top"><button class="back" data-go="hub" aria-label="Voltar">‹</button><h2>Dia de luta</h2></div>
+  <div class="info" id="vsInfo"></div>
+  <div class="ring" id="vsRing"></div>
+  <nav><button class="btn" data-go="hub">Voltar</button><button class="btn main" id="fight">Lutar</button></nav>
+</section>
+
+<!-- LUTA (ARENA) -->
+<style>
+#arena{background:#0c0103;overflow:hidden;padding:0}
+.ar{position:absolute;inset:0;container-type:size;overflow:hidden}
+.ar .scene{position:absolute;bottom:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);pointer-events:none}
+.ar .front{z-index:2}
+.ff{position:absolute;bottom:22%;height:min(50cqh,60cqw);aspect-ratio:200/262;transform-origin:50% 95%;transition:transform .12s ease-out;z-index:1;will-change:transform}
+.ff.pl{left:calc(50% - min(50cqh,60cqw)*.687)}
+.ff.en{left:calc(50% - min(50cqh,60cqw)*.076)}
+.ff>div{display:none;height:100%}
+.ff svg{height:100%;width:auto;display:block;overflow:visible}
+.ff.en svg{transform:scaleX(-1)}
+.ff[data-pose=idle] .pi,.ff[data-pose=jab] .pj,.ff[data-pose=cross] .pc,.ff[data-pose=kick] .pk,.ff[data-pose=block] .pbk{display:block}
+.ff.hit{filter:brightness(1.7) saturate(.4)}
+/* respiração do lutador na luta: mexe a camada inteira em vez do desenho por dentro (mais leve) */
+.anim .ar .ff .bob{animation:none}
+.anim .ar .ff>div{animation:bob2 2.4s ease-in-out infinite;transform-origin:50% 95%;will-change:transform}
+@keyframes bob2{50%{transform:translateY(1.15%) scaleY(.985)}}
+.ff.ko{transition:transform .6s ease-in}
+.ahud{position:absolute;left:0;right:0;top:0;z-index:3;display:grid;grid-template-columns:minmax(0,240px) auto minmax(0,240px);justify-content:space-between;gap:8px;align-items:start;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+.pbox{background:rgba(30,2,5,.78);border-radius:12px;padding:7px 9px}
+.pbox b{display:block;font:400 14px var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbox.r{text-align:right}
+.bars{display:grid;gap:4px;margin-top:5px}
+.hpb,.stb{height:10px;border-radius:5px;background:#000;overflow:hidden;position:relative}
+.stb{height:7px}
+.hpb i,.stb i{position:absolute;inset:0;border-radius:5px;transform-origin:left;transition:transform .2s;will-change:transform}
+.pbox.r .hpb i,.pbox.r .stb i{transform-origin:right}
+.stb i{transition:none}
+:root{--bad:#ff6b6b;--d1:#4ade80;--d2:#ffc93c;--d3:#fb923c;--d4:#ff6b6b;--dodge:#ff4d4d;--hp:#4ade80;--hplow:#ff6b6b;--st:#ffc93c;--dmg:#ff7b7b;--crit:#ffc93c;--stl:#ffb347;--stg:#ffe066;--good:#22c55e;--goodl:#7ee787;--info:#8ecbff}
+/* daltonismo: vermelho-verde (protanopia/deuteranopia) e azul-amarelo (tritanopia), paleta Okabe-Ito */
+body.cb-rg{--bad:#e69f00;--d1:#56b4e9;--d2:#f0e442;--d3:#e69f00;--d4:#d55e00;--hp:#56b4e9;--hplow:#e69f00;--dmg:#f08bd0;--stl:#e69f00;--stg:#f0e442;--good:#2f8fd8;--goodl:#56b4e9}
+body.cb-by{--bad:#ff5a5f;--d1:#4ade80;--d2:#ffd0a6;--d3:#ff9f1c;--d4:#ff5a5f;--st:#ff9f1c;--dmg:#ff5a5f;--crit:#ffffff;--stl:#ff9f1c;--stg:#ffd0a6;--info:#ffffff}
+.hpb i{background:var(--hp)}
+.hpb i.low{background:var(--hplow)}
+.stb i{background:var(--st)}
+/* estamina no placar: pedaço perdido fica laranja e encolhe; ganho brilha; saldo do último segundo ao lado */
+.stb .tr{position:absolute;inset:0;border-radius:5px;background:var(--stl);transform-origin:left;will-change:transform}
+.pbox.r .stb .tr{transform-origin:right}
+.pbox{position:relative}
+.sn{position:absolute;bottom:5px;right:9px;font:400 13px var(--t);font-style:normal;opacity:0;text-shadow:0 2px 0 var(--line)}
+.pbox.r .sn{right:auto;left:9px}
+.sn.on{animation:snf 1s ease-out forwards}
+@keyframes snf{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+.sn .bolt{width:.6em;height:.8em;fill:currentColor;vertical-align:-.06em;margin-left:2px}
+#fps{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:999;pointer-events:none;font:700 15px var(--b,system-ui);color:#fff;background:rgba(0,0,0,.78);border:2px solid var(--acc);padding:4px 12px;border-radius:10px;letter-spacing:.3px;text-shadow:0 1px 0 #000}
+@media (orientation:landscape){#fps{left:calc(10px + env(safe-area-inset-left));transform:none;bottom:calc(10px + env(safe-area-inset-bottom))}}
+.crowd-still .ar .cwa{animation:none}
+.crowd-off .ar .cwa,.crowd-off .ar .cw{display:none}
+.pbox small{display:block;font-size:11px;color:var(--soft);min-height:15px;margin-top:2px}
+.clock{text-align:center;background:rgba(30,2,5,.78);border-radius:12px;padding:7px 12px;min-width:88px}
+.clock span{display:block;font-size:12px;color:var(--soft)}
+.clock b{font:400 27px var(--t);color:var(--acc)}
+.count{position:absolute;left:0;right:0;top:34%;text-align:center;z-index:4;font:400 clamp(64px,22vw,130px) var(--t);color:var(--acc);text-shadow:0 6px 0 var(--line);pointer-events:none;line-height:1}
+.count small{display:block;font:400 clamp(20px,6vw,30px) var(--t);color:var(--ink);margin-top:10px}
+.count.msg{font-size:clamp(36px,11vw,72px)}
+.count.go{animation:go .7s ease-out forwards}
+@keyframes go{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.1);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.mid{display:grid;gap:6px;justify-items:center}
+.spd{width:48px;height:34px;border-radius:10px;background:var(--acc);color:#3a0609;font:400 15px var(--t);box-shadow:0 3px 0 var(--line)}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff3e3;color:#2a0507;font:700 13px/1.25 Rubik,sans-serif;border-radius:12px;padding:5px 9px;max-width:150px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.35);animation:bub 2.6s ease-out forwards;pointer-events:none}
+.bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff3e3}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-90%) scale(.7)}10%{opacity:1;transform:translate(-50%,-100%) scale(1)}85%{opacity:1}100%{opacity:0}}
+.fx{position:absolute;inset:0;z-index:3;pointer-events:none}
+.pcol{position:absolute;width:0;height:0;z-index:5;pointer-events:none;--u:clamp(18px,4.6cqh,40px)}
+.pop{position:absolute;left:0;bottom:0;font:400 clamp(18px,4.6cqh,40px)/1 var(--t);text-shadow:0 3px 0 var(--line);white-space:nowrap;text-align:center;
+  transform:translate(-50%,calc(var(--y,0) * -1 * var(--u)));transition:transform .25s ease-out,opacity .25s;animation:pin .18s ease-out,pfade .4s .9s forwards;will-change:transform,opacity}
+.pop.s{font-size:clamp(15px,3.9cqh,34px)}
+.pop.lg{font-size:clamp(22px,5.8cqh,50px)}.pop.xl{font-size:clamp(27px,6.9cqh,60px)}
+.pop.out{animation:none;opacity:0}
+.pop small{font-size:.5em;vertical-align:.35em}
+.pop .bolt{width:.6em;height:.8em;fill:currentColor;vertical-align:-.06em;margin-left:3px;filter:drop-shadow(0 2px 0 var(--line))}
+@keyframes pin{from{opacity:0;transform:translate(-50%,calc(var(--y,0) * -1 * var(--u) + 14px)) scale(.6)}}
+@keyframes pfade{to{opacity:0}}
+.cw{transform-box:fill-box;transform-origin:50% 100%}
+.ar .cwa{will-change:transform;animation:cheer .5s ease-in-out infinite alternate}
+.ar .cwa.b{animation-duration:.42s;animation-delay:-.2s}.ar .cwa.f{animation-duration:.55s;animation-delay:-.1s}
+@keyframes cheer{from{transform:translateX(-50%)}to{transform:translateX(-50%) translateY(-.9%)}}
+.ar.roar .cwa{animation-duration:.22s}
+</style>
+<section class="scr" id="arena">
+  <div class="ar" id="ar">
+    <svg class="scene" id="arBack" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <svg class="scene cwa" id="arCA" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene cwa b" id="arCB" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <svg class="scene" id="arRing" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="ff pl" id="fP" data-pose="idle"></div>
+    <div class="ff en" id="fE" data-pose="idle"></div>
+    <svg class="scene front" id="arFront" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <svg class="scene front cwa f" id="arFA" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="ahud">
+      <div class="pbox"><b id="nP"></b><div class="bars"><div class="hpb"><i id="hpP"></i></div><div class="stb" id="sbP"><span class="tr" id="trP"></span><i id="stP"></i></div></div><small id="tgP"></small><em class="sn" id="snP"></em></div>
+      <div class="mid"><div class="clock"><span id="aRound">Round 1</span><b id="aTime">1:00</b></div><button class="spd" id="aSpd" aria-label="Velocidade da luta">1x</button></div>
+      <div class="pbox r"><b id="nE"></b><div class="bars"><div class="hpb"><i id="hpE"></i></div><div class="stb" id="sbE"><span class="tr" id="trE"></span><i id="stE"></i></div></div><small id="tgE"></small><em class="sn" id="snE"></em></div>
+    </div>
+    <div class="fx" id="aFx"></div>
+    <div class="count" id="aCount"></div>
+  </div>
+</section>
+
+<!-- RESULTADO -->
+<style>
+#result{align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse 60% 40% at 50% 40%,#b3222b,transparent 70%),var(--bg)}
+#result h1{font-size:clamp(48px,15vw,84px);text-shadow:0 6px 0 var(--line)}
+#result .fig{height:min(42.5dvh,325px);margin:10px 0}
+#result .fig svg{height:100%;width:auto}
+#result p{margin:4px 0;max-width:420px}
+#result .btn{max-width:420px;margin-top:20px}
+</style>
+<section class="scr" id="result"><h1 id="resTitle"></h1><div class="fig" id="resFig"></div><p id="resHow"></p><p class="lbl" id="resRec"></p><p class="lbl" id="resNext"></p><button class="btn main" data-go="hub">Continuar</button></section>
+
+<!-- CALENDÁRIO -->
+<style>
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-h h3{font-size:22px;text-transform:capitalize}
+.cal-h button{width:44px;height:44px;border-radius:12px;background:var(--dk);font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.grid .wd{font-size:12px;color:var(--soft);font-weight:700;padding-bottom:4px}
+.grid .d{aspect-ratio:1;border-radius:10px;background:var(--dk);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:500;font-size:15px;line-height:1.1}
+.grid .d.past{opacity:.4}
+.grid .d.today{box-shadow:inset 0 0 0 3px var(--acc);color:var(--acc)}
+.grid .d.fight{background:#e63946;color:#fff}
+.grid .d small{font-size:9px;font-weight:700}
+.leg{display:grid;gap:8px;margin-top:4px}
+.leg div{display:flex;gap:10px;align-items:center;font-size:15px}
+.leg i{flex:none;width:18px;height:18px;border-radius:5px}
+</style>
+<section class="scr" id="cal">
+  <div class="top"><button class="back" data-go="hub" aria-label="Voltar">‹</button><h2>Calendário</h2></div>
+  <div class="page"><div class="card"><div class="cal-h"><button id="calPrev" aria-label="Mês anterior">‹</button><h3 id="calTitle"></h3><button id="calNext" aria-label="Próximo mês">›</button></div><div class="grid" id="calGrid"></div></div><div class="card leg" id="calLeg"></div></div>
+</section>
+
+<!-- REDES SOCIAIS -->
+<section class="scr" id="social">
+  <div class="top"><button class="back" data-go="hub" aria-label="Voltar">‹</button><h2>Redes sociais</h2></div>
+  <div class="page"><div class="card"><h3 style="font-size:22px;color:var(--acc)">Em breve</h3><p style="margin:8px 0 0;color:var(--soft)">Aqui vão ficar os seguidores e as postagens do seu lutador.</p></div></div>
+</section>
+
+<!-- SAVES -->
+<style>
+.sv{display:grid;gap:2px}
+.sv .k{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sv .k b{font-family:var(--t);font-weight:400;font-size:17px;overflow-wrap:anywhere}
+.tag{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--dk);color:var(--soft)}
+.tag.m{background:var(--acc);color:#3a0609}
+.sv span{font-size:14px;color:var(--soft)}
+.sv nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.sv nav button{min-height:44px;border-radius:12px;background:var(--dk);font-weight:700}
+.sv nav .ld{background:var(--ink);color:#3a0609}
+.empty{color:var(--soft);text-align:center;padding:20px 0}
+</style>
+<section class="scr" id="saves">
+  <div class="top"><button class="back" id="savesBack" aria-label="Voltar">‹</button><h2>Saves</h2></div>
+  <div class="page"><button class="btn main" id="saveNow" style="margin-bottom:18px">Salvar agora</button><div id="saveList"></div></div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<style>
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--deep);border-radius:16px;padding:14px 16px;margin-bottom:10px;min-height:68px}
+.set b{display:block;font-weight:500}
+.set span{font-size:13px;color:var(--soft)}
+.tg{flex:none;width:58px;height:34px;border-radius:17px;background:var(--dk);position:relative;transition:background .15s}
+.tg::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--soft);transition:transform .15s}
+.tg[aria-checked=true]{background:var(--acc)}
+.tg[aria-checked=true]::after{transform:translateX(24px);background:#3a0609}
+.danger{width:100%;margin-top:14px;min-height:52px;border-radius:14px;border:2px solid var(--acc);color:var(--acc);font-weight:700}
+.ctabs{position:sticky;top:0;z-index:1;display:flex;gap:4px;overflow-x:auto;background:var(--bg);border-bottom:2px solid rgba(255,243,227,.12);margin:0 0 16px;scrollbar-width:none}
+.ctabs button{flex:none;min-height:46px;padding:0 16px;font:400 16px var(--t);color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-2px}
+.ctabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.cbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:760px}
+.cbody .set,.cbody .card,.cbody .danger{margin:0}
+.cbody .note{grid-column:1/-1;margin:0}
+.secb{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--deep);border-radius:16px;padding:14px 16px;margin-bottom:10px;min-height:68px}
+.secb b{display:block;font:400 18px var(--t)}
+.secb small{display:block;font-size:13px;color:var(--soft)}
+.secb i{font-style:normal;font-size:26px;color:var(--acc)}
+.set.col{flex-direction:column;align-items:stretch;gap:6px}
+.set.col>div:first-child{display:flex;justify-content:space-between}
+.set .chips{flex:none;flex-wrap:nowrap}
+.set.ch{flex-direction:column;align-items:stretch;gap:4px}
+.set.ch span{display:block}
+.sndl p{display:flex;justify-content:space-between;gap:10px;margin:8px 0 0;font-size:13px}
+.sndl p span{color:var(--ink)}
+.sndl em{font-style:normal;color:var(--soft);white-space:nowrap}.sndl em.ok{color:var(--goodl)}
+.set.ch .chips{display:flex;gap:6px;margin-top:6px}
+.set.ch .chip{flex:1;min-width:0;padding:6px;white-space:normal;line-height:1.15;font-size:13.5px;min-height:42px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.ok{font:400 22px var(--t);color:var(--acc)}
+.up h3{font-size:20px;color:var(--acc)}
+.up ul{margin:10px 0 0;padding-left:20px}
+.up li{margin-bottom:4px}
+body.hc{--soft:#ffffff;--deep:#2a0306;--dk:#120102}
+body.hc .scene{opacity:.55}
+</style>
+<section class="scr" id="config">
+  <div class="top"><button class="back" id="cfgBack" aria-label="Voltar">‹</button><h2 id="cfgTitle">Configurações</h2></div>
+  <div class="page" id="cfgBody"></div>
+</section>
+
+<!-- HORIZONTAL (celular deitado) -->
+<style>
+/* tela de antes da luta: lutadores nas pontas e informações no meio em qualquer tela deitada (celular ou PC) */
+@media (orientation:landscape){
+ .hubg{width:min(100%,1100px);grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"opts fig stat";align-items:center;align-content:center;padding:4px 20px 12px;gap:18px}
+ .hopts{grid-template-columns:minmax(0,1fr);gap:clamp(7px,2vh,12px)}
+ .hgo{grid-column:auto}
+ .hopts .btn{min-height:clamp(42px,11vh,58px);font-size:clamp(15px,4vh,20px)}
+ .hgo{min-height:clamp(52px,14vh,70px)!important}
+ .hgo span{font-size:clamp(16px,4.4vh,21px)}
+ .hfig .fig{height:min(56dvh,300px)}
+ .hstat .stats{gap:6px}
+ #config .page{width:min(100%,960px)}
+ #vs:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,365px) minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto 1fr;column-gap:12px}
+ #vs .top{grid-column:1/-1;grid-row:1}
+ #vs .ring{display:contents}
+ #vs .side{grid-row:2/7;padding:0 0 8px}
+ #vs .side .f{max-height:min(100%,480px)}
+ #vs .side b{font-size:16px}
+ #vs .side:first-child{grid-column:1}
+ #vs .side:last-child{grid-column:3}
+ #vs .x{grid-column:2;grid-row:4;font-size:44px;text-align:center;padding:6px 0;text-shadow:0 3px 0 var(--line)}
+ #vs .info{grid-column:2;grid-row:3;grid-template-columns:minmax(0,1fr);gap:6px;padding:0}
+ #vs .info div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 13px;border-radius:11px}
+ #vs .info .lbl{font-size:14px}
+ #vs .info .lbl{flex:none}
+ #vs .info b{font-size:15.5px;text-align:right}
+ #vs .info .hype{width:122px;margin:0}
+ #vs .info .hype i{height:12px}
+ #vs nav{grid-column:2;grid-row:5;width:100%;padding:0}
+ #vs nav .btn{min-height:50px;font-size:20px}
+}
+@media (orientation:landscape) and (min-height:700px){
+ #vs:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(320px,460px) minmax(0,1fr)}
+ #vs .info{gap:8px}
+ #vs .info div{padding:11px 16px;border-radius:12px}
+ #vs .info .lbl{font-size:16px}
+ #vs .info b{font-size:18px}
+ #vs .info .hype{width:150px}
+ #vs .info .hype i{height:14px}
+ #vs .x{font-size:60px}
+ #vs nav .btn{min-height:58px;font-size:23px}
+ #vs .side b{font-size:19px}
+ #vs .side span{font-size:15px}
+}
+.ov{display:flex}
+.ov .card{margin:auto}
+@media (orientation:landscape) and (max-height:540px){
+ .top{padding:6px 14px}
+ .page{width:min(100%,900px)}
+ #menu:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;align-items:center}
+ #menu .stage{grid-column:1;grid-row:1/5;height:100%;place-items:end center;padding-bottom:9%}
+ #menu .stage svg{height:82%}
+ #menu .stage::after{bottom:5%}
+ #menu .logo{grid-column:2;grid-row:2;margin:0}
+ #menu h1{font-size:clamp(36px,7vw,64px)}
+ #menu nav{grid-column:2;grid-row:3;gap:clamp(8px,2.6vh,14px);padding:clamp(8px,2.6vh,16px) 22px 0;justify-self:center;width:min(100%,480px)}
+ #menu nav .btn{min-height:clamp(44px,12.5vh,62px);font-size:clamp(17px,4.6vh,23px)}
+ #menu .ver{grid-column:2;grid-row:4;align-self:end;text-align:center}
+ #criar .body{flex-direction:row;padding:0 14px 12px;gap:14px}
+ #criar .prev{flex:1;height:auto;border-radius:18px;padding-top:24px}
+ #criar .form{flex:0 0 min(50%,520px);margin-bottom:58px;border-radius:16px 16px 0 0;padding:10px 12px 0}
+ #criar .foot{position:absolute;right:14px;bottom:12px;width:min(calc((100% - 28px)*.5),520px);border-radius:0 0 16px 16px;padding:8px 12px 10px;gap:10px}
+ #criar .foot .btn{min-height:38px;font-size:16px;box-shadow:0 4px 0 var(--line)}
+ #criar .names input{height:36px;font-size:15px;border-radius:10px;margin-top:2px}
+ #criar .names .lbl{font-size:12px}
+ #criar .err{min-height:14px;font-size:12px;margin:2px 0 0}
+ #criar .tabs{margin:2px 0 8px}
+ #criar .tabs button{height:34px;font-size:13px;border-radius:10px}
+ #criar .row{margin-bottom:10px}
+ #criar .row p{font-size:13px;margin-bottom:5px}
+ #criar .sw{gap:8px}
+ #criar .dot{width:34px;height:34px;border-width:2px}
+ #criar .chips{gap:6px}
+ #criar .chip{min-height:34px;padding:0 10px;font-size:13px;border-radius:10px}
+ #criar .nm{font-size:16px}
+ .ov{padding:10px}
+ .qm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;width:min(100%,760px)!important;text-align:left;padding:14px 18px;align-items:center}
+ .qm h3{font-size:20px}
+ .qm p{font-size:13px;margin-bottom:8px!important}
+ .ctl2>div{padding:7px 6px;font-size:12px}
+ .ctl2 .ci{width:22px;height:22px}
+ .more{min-height:32px}
+ .qh{width:min(100%,780px)!important;padding:12px 18px}
+ .qh ol{font-size:13px;gap:5px 22px;grid-template-columns:1fr 1fr;margin-bottom:10px}
+ .qh h3{font-size:20px}
+ .qh .btn{min-height:40px;font-size:17px;width:min(100%,280px);margin:0 auto;display:grid;place-items:center}
+ .qm .opt{margin-bottom:8px}
+ .qm .chips{justify-content:stretch;flex-wrap:nowrap}
+ .qm .chips .chip{flex:1;min-width:0}
+ .qm .chip{min-height:36px;font-size:14px}
+ .qm .max{margin:4px 0 10px;font-size:14px}
+ .qm .btn{min-height:44px;font-size:18px}
+ .qm .quick{margin-top:6px;min-height:36px;text-align:left}
+ .qm .grade{font-size:56px}
+ .qm .gain{margin:8px 0 12px;font-size:19px}
+ .qm .qb .rates{margin:0}
+
+ #result{justify-content:flex-start;overflow-y:auto;padding:12px 24px}
+ #result h1{font-size:44px}
+ #result .fig{height:37.5dvh;margin:4px 0}
+ #result .btn{margin-top:10px;min-height:48px}
+ .hud{padding-top:2px}
+ .rbar{height:min(74cqh,84cqw)}
+ .qclock{position:absolute;top:calc(env(safe-area-inset-top) + 9px);left:50%;transform:translateX(-50%);margin:0;z-index:3}
+ .ahud .pbox small{display:none}
+ .clock{padding:3px 8px;min-width:64px;border-radius:10px}
+ .clock span{font-size:10px}
+ .clock b{font-size:17px}
+ .spd{width:42px;height:28px;font-size:13px;border-radius:8px}
+ .mid{gap:4px}
+ .pbox{padding:5px 8px}
+ .pbox b{font-size:13px}
+ .count{top:26%}
+ #cal .page,#saves .page{width:min(100%,675px)}
+ .cal-h h3{font-size:18px}
+ .cal-h button{width:38px;height:38px}
+ .grid{gap:4px}
+ .grid .d{aspect-ratio:1.5;font-size:13px;border-radius:8px}
+ .grid .wd{font-size:11px}
+ .leg div{font-size:13px}
+ #saves .card{padding:10px 14px;margin-bottom:9px}
+ .sv .k b{font-size:15px}
+ .sv span{font-size:13px}
+ .tag{font-size:11px}
+ .sv nav button{min-height:38px;font-size:14px}
+ #saveNow{min-height:44px;font-size:18px;margin-bottom:12px!important}
+ .sec{font-size:17px;margin:16px 0 8px}
+}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(20,0,2,.72);display:grid;place-items:center;padding:20px;z-index:9}
+.modal[hidden]{display:none}
+.modal>div{background:var(--deep);border-radius:20px;padding:22px;width:min(100%,380px);text-align:center}
+.modal p{margin:0 0 18px}
+.modal nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.modal .btn{font-size:17px;min-height:50px}
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-12px);background:var(--ink);color:#3a0609;font-weight:700;border-radius:14px;padding:10px 18px;opacity:0;transition:.2s;z-index:10;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="modal" id="modal" hidden><div><p id="mText"></p><nav><button class="btn" id="mNo"></button><button class="btn main" id="mYes"></button></nav></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const SK=['#ffdcb8','#f1c27d','#dfa06e','#c68642','#8d5524','#5a3720'];
+const HC=['#1b1b1b','#4a2c17','#8b5a2b','#d9a441','#e8e1d4','#c0392b','#3f6fd8'];
+const EY=['#5b3a1e','#2e6db4','#3c8d4a','#7d7d7d','#1b1b1b'];
+const CL=['#e63946','#1d4ed8','#151515','#f4f4f4','#16a34a','#f59e0b','#7c3aed','#0ea5b7'];
+const HS=['Careca','Curto','Espetado','Moicano','Black power','Longo','Coque','Topete','Dreads'];
+const BD=['Nenhuma','Cavanhaque','Barba','Bigode','Bigode e cavanhaque','Barba rala','Costeletas','Barba longa'];
+const ST={for:'Força',vel:'Velocidade',res:'Resistência',tec:'Técnica',def:'Defesa'};
+const TR=[
+  {n:'Saco de pancada',s:'for',d:'Minigame: acerte os socos no tempo certo. Também tem treino rápido.',mini:'saco'},
+  {n:'Pular corda',s:'vel',d:'Minigame: pule a corda no tempo certo. Também tem treino rápido.',mini:'corda'},
+  {n:'Corrida na esteira',s:'res',d:'Minigame: corrida contra o treinador ou uma aluna, alternando os toques nos dois lados da tela. Também tem treino rápido.',mini:'corrida'},
+  {n:'Manopla com o treinador',s:'tec',d:'Combinações limpas e precisas.'},
+  {n:'Treino de esquiva',s:'def',d:'Minigame em primeira pessoa: esquive e defenda os golpes do treinador. Também tem treino rápido.',mini:'esquiva'}];
+const FN=['Bruno','Diego','Marcos','Tiago','Leandro','Caio','Renan','Igor','Vitor','Davi','Hugo','Otávio','Sérgio','Wesley','Jonas'];
+const SN=['Martelo','Furacão','Rocha','Pantera','Trovão','Navalha','Touro','Cobra','Lobo','Brasa','Muralha','Relâmpago'];
+const MO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MD=[31,28,31,30,31,30,31,31,30,31,30,31];
+const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
+const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
+const NEWS=[
+  {v:'Versão 0.44',i:['Por dentro: ao sair da luta ou de um treino, loops, timers, sons e efeitos daquele modo são cancelados todos juntos']},
+  {v:'Versão 0.43',i:['Por dentro: configurações, aparência, atributos e preferências dos treinos salvos são conferidos ao abrir o jogo; valor estragado volta para o padrão em vez de causar problema']},
+  {v:'Versão 0.42',i:['Por dentro: as regras da luta foram separadas da parte visual (nada muda no jogo, mas fica mais fácil e seguro de evoluir)','A velocidade da luta salva é conferida ao carregar']},
+  {v:'Versão 0.41',i:['Sons novos da torcida e da queda retirados: o jogo já está pronto para tocar arquivos de som quando forem adicionados','Contador de FPS maior e mais visível: embaixo no centro (em pé) e no canto inferior esquerdo (deitado)','Cores para daltonismo agora também mudam erros, dificuldade, avisos e barras dos treinos']},
+  {v:'Versão 0.40',i:['Luta: estamina saiu de cima da cabeça e foi para a barra amarela (pedaço perdido fica laranja, ganho brilha, saldo de cada segundo ao lado)','Coluna em cima da cabeça mostra só dano e eventos, até 4 por vez','Configurações › Gráfico: mostrar FPS, travar orientação, torcida animada/parada/sem torcida, falas da torcida e números na luta (Tudo, Só dano, Nenhum)','Acessibilidade: cores para daltonismo (vermelho e verde, azul e amarelo)','Sons novos: murmúrio da torcida, grito, "uuuh" em golpes fortes, susto e aplausos, e o baque de quem cai na lona']},
+  {v:'Versão 0.39',i:['Números da luta ficam 1,3 segundo na tela (antes 3)']},
+  {v:'Versão 0.38',i:['Luta: dano e estamina aparecem numa coluna em cima da cabeça de cada lutador; o novo entra embaixo e empurra os antigos, até 6 por vez','Força: golpes custam +4% a cada 5 pontos até 40 e +2% a cada 5 depois disso, sem limite']},
+  {v:'Versão 0.37',i:['Velocidade decide entre esquivar e defender: o rápido esquiva mais, o lento defende mais','Velocidade deixa o dano mais constante (o mínimo do sorteio sobe até +12%)','Velocidade aumenta o crítico: +1% a cada 8 pontos']},
+  {v:'Versão 0.36',i:['Defesa equilibrada: reduz menos o dano (+10 de Defesa ≈ 6% a menos) e a vida vem metade da Defesa e metade do nível geral','Velocidade: mexe menos no ritmo de ataque e dá +1,5% de dano a cada 5 pontos (até +12%)','Queda por chance: cansado, quanto maior o golpe, maior a chance de cair (máx. 70%)','Cansaço pesa menos: até 20% mais fraco e 20% mais dano recebido','Vida de todos os lutadores +12%']},
+  {v:'Versão 0.35',i:['Intervalo entre rounds devolve 10% da vida (antes 5%): mais lutas chegam à decisão dos juízes','Técnica: golpes no ponto certo, +1,2% de dano a cada 5 pontos (até +10%)']},
+  {v:'Versão 0.34',i:['Luta: o gasto de estamina de cada golpe, esquiva e defesa aparece em cima de quem fez a ação','O dano recebido mostra junto quanto de estamina o golpe tirou','Técnica: deixa a esquiva mais certeira (até +25%) e dá chance de Defesa perfeita, que corta o dano restante pela metade (até 30%)']},
+  {v:'Versão 0.33',i:['Estamina rebalanceada: os lutadores voltam a cansar em todas as fases da carreira','Recuperação cresce com a Resistência, mas cada vez menos; estamina máxima = 100 + metade da Resistência','Cada golpe recebido tira de 1 a 3 de estamina; o intervalo entre rounds devolve 35%','Força: a cada 5 pontos, golpes custam 4% a mais (até +32%). Técnica: a cada 5 pontos, 1,5% a menos (até -20%)']},
+  {v:'Versão 0.32',i:['Luta: a torcida que pula agora fica atrás das cordas e dos postes do ringue','Números de dano e estamina maiores, ficam mais tempo na tela e saem da cabeça do lutador subindo até sumir','Os balões da torcida não aparecem mais em cima dos números']},
+  {v:'Versão 0.31',i:['Luta bem mais leve: menos queda de FPS e travadinhas nos golpes, esquivas, defesas e com muitos números na tela']},
+  {v:'Versão 0.30',i:['Luta: dano de 20 ou mais aparece maior, e de 30 ou mais maior ainda','Nocaute temporário: com menos de 20% de estamina, tomar mais de 15 de dano derruba o lutador; ele não recupera estamina caído e, no fim da contagem, pode levantar ou ser nocauteado (depende da vida, do round, da estamina e de quantas vezes já caiu)','A energia recuperada aparece na luta com um raio','Crítico também tira de 1 a 8 de estamina de quem apanha','Criar personagem: moicano e black power corrigidos na vista de lado','Corrida na esteira: áreas de toque retangulares','Treino de esquiva mais leve, sem travadas no começo e no fim dos golpes']},
+  {v:'Versão 0.29',i:['Corrida na esteira: metade esquerda e metade direita da tela viram áreas de toque, como pular 10s num vídeo do YouTube','O lado tocado acende com setas e uma onda; passo trocado acende em vermelho; na subida o lado pisca no compasso','Antes de começar um treino, o tempo e o placar (acertos, erros, ritmo, sequência) ficam escondidos']},
+  {v:'Versão 0.28',i:['Tela de vitória/derrota: lutador 25% maior','Menu dos treinos: as opções de tempo e dificuldade ocupam a largura toda no celular deitado e no PC','Pular corda: a corda continua girando de onde estava a cada pulo novo, sem pular de posição','Animações de acerto e erro mais leves para o celular']},
+  {v:'Versão 0.27',i:['Treino de esquiva: o soco do treinador agora mostra o braço inteiro (ombro, cotovelo e antebraço) e o corpo dele acompanha o golpe','Movimento do soco mais suave: puxa, acelera, recolhe','Ao esquivar para os lados ou abaixar, o cenário continua em vez de aparecer uma borda preta']},
+  {v:'Versão 0.26',i:['Menus dos treinos mais curtos: um resumo e os controles do celular e do PC, cada um com seu ícone','Botão Saiba mais com o passo a passo de como cada treino funciona']},
+  {v:'Versão 0.25',i:['Criar personagem: botões para ver o lutador de frente, de lado (esquerdo e direito) e de costas','Corrida na esteira: seu lutador agora aparece de lado com o mesmo visual do de frente (cabelo, barba, olhos, calção)','Treinador e alunas redesenhados no mesmo estilo dos lutadores']},
+  {v:'Versão 0.24',i:['O treino pausa sozinho se você sair do app ou trocar de aba no meio dele','Saves antigos ou com defeito são consertados ao abrir, em vez de travar o jogo','Pequenas otimizações na luta e nos treinos para rodar mais leve no celular']},
+  {v:'Versão 0.23',i:['Corrida refeita: corrida na esteira contra o treinador ou uma aluna','Passadas alternando os dois lados da tela; a velocidade vem do seu ritmo','Fôlego, garrafas de água e comandos da esteira: tiro, desacelera e subida','Meta sorteada (distância ou tempo) com base na sua Resistência']},
+  {v:'Versão 0.22',i:['Corrida refeita no estilo Subway Surfers: câmera atrás do lutador e 3 faixas','Dois ambientes: rua e parque, cada um com seus obstáculos','Controles: arrastar o dedo no celular; W/A/S/D ou setas no PC','Evento aleatório: um cachorro corre atrás de você e tenta morder']},
+  {v:'Versão 0.21',i:['Treino de esquiva: o treinador dá o soco de verdade, com a luva crescendo até o seu rosto, usando as duas mãos','Um "!" vermelho (ou azul) mostra onde o golpe vai acertar','Botões dos treinos maiores e com uma folga de toque em volta']},
+  {v:'Versão 0.20',i:['Novo minigame: Corrida na rua, pulando e abaixando para desviar dos obstáculos (Resistência)','Novo minigame: Treino de esquiva em primeira pessoa contra o treinador (Defesa)','Golpes azuis só se resolvem defendendo; no Difícil, o treinador faz fintas']},
+  {v:'Versão 0.19',i:['Configurações em lista, de cima para baixo, também no celular deitado e no PC','Engrenagem no canto da tela da carreira para abrir as configurações']},
+  {v:'Versão 0.18',i:['Engrenagem no canto do menu inicial para abrir as configurações','Configurações em abas no topo com o celular deitado e no PC','Nova seção Geral, com idioma e velocidade inicial da luta','Tela da carreira no PC com opções à esquerda, lutador no meio e status à direita']},
+  {v:'Versão 0.17',i:['Tela de antes da luta no PC igual à do celular deitado','Corrigida a bolinha de cor do cabelo cortada na criação do personagem']},
+  {v:'Versão 0.16',i:['Pular corda: o toque vale em qualquer lugar da tela, inclusive nas laterais com o celular deitado','Pular corda: o jogo compensa o pequeno atraso do toque e da tela e dá uma folga na borda do verde','Barra da corda mais alta com o celular deitado','Tela de antes da luta deitada: informações cerca de 10% maiores e lutadores cerca de 18% maiores']},
+  {v:'Versão 0.15',i:['Treinos sem a linha amarela: só o tempo, no centro','Menu de tempo e dificuldade e tela de nota mais compactos no celular deitado, sem o quadrado escuro','Criação de personagem cerca de 25% menor no celular deitado']},
+  {v:'Versão 0.14',i:['Tela da carreira nova: opções à esquerda, lutador no meio e status à direita (em pé: lutador, status e opções, de cima para baixo)','O botão da luta mostra o adversário e quantos dias faltam','Tela de antes da luta organizada no celular deitado: lutadores nas pontas e informações no meio']},
+  {v:'Versão 0.13',i:['No celular deitado: calendário e saves 25% menores','No celular deitado: botões maiores no menu inicial e na tela da carreira']},
+  {v:'Versão 0.12',i:['Os balões da plateia não aparecem mais em cima dos lutadores','A plateia ganhou pernas','Postes do fundo do ringue com a mesma altura dos da frente','Relógio do round maior no celular em pé e menor deitado; botão de acelerar menor','Cada comentário fica 6 segundos na tela']},
+  {v:'Versão 0.11',i:['Resistência: cada ponto baixa 1% do custo das ações até 5 pontos e 0,3% depois, até 40%','Plateia sem os "...": só comentários, que ficam de 5 a 8 segundos e têm muito mais frases','Ringue com cordas e proteção nas laterais','Barras de vida e estamina mais compactas','No celular deitado: lutador mais perto do saco de pancada e fora da linha do menu']},
+  {v:'Versão 0.10',i:['Dá para jogar com o celular deitado (horizontal)','Comentários da plateia nos balões durante a luta','Botão de acelerar a luta embaixo do relógio; narração removida','Esquiva gasta mais estamina, não toma dano, mas pode falhar','Defender gasta menos estamina, mas ainda leva um pouco de dano','Chute gasta um pouco mais que os socos','Com pouca estamina, o golpe é mais fraco e o dano recebido é maior','Críticos mais raros e mais fracos','Resistência aumenta a estamina e baixa o custo das ações; a vida agora vem da Defesa']},
+  {v:'Versão 0.9',i:['Lutas de verdade: ringue com plateia, contagem de 5 segundos e 3 rounds de 1 minuto','Os lutadores trocam jabs, diretos e chutes, defendem e esquivam sozinhos, de acordo com os atributos','Vida e estamina na tela; sem estamina, o lutador recua para recuperar o fôlego','Vitória por nocaute ou por decisão dos juízes (quem causou mais dano)','Botão para acelerar a luta (1x, 2x, 4x)','Pular corda 20% mais fácil no Normal e no Difícil']},
+  {v:'Versão 0.8',i:['Configurações divididas em seções: Áudio, Gráfico, Idioma, Acessibilidade, Dados e Atualizações','Volume, som dos botões, efeitos de impacto, cenários, alto contraste e modo com mais tempo para reagir','Pular corda com barra quadriculada: toque quando a linha passar pela parte verde','As atualizações agora ficam dentro das Configurações']},
+  {v:'Versão 0.7',i:['Botão Saves no menu inicial, com o último save da carreira atual e das carreiras anteriores','Cada carreira antiga guarda o seu último save','Pular corda no Difícil ficou um pouco mais fácil','Pulo duplo só no Fácil']},
+  {v:'Versão 0.6',i:['Botão Continuar carreira no menu inicial','Criar um novo lutador apaga os saves e guarda só o último em Carreira anterior','Pular corda virou um jogo de ritmo: a corda gira sem parar, com pulos duplos e bônus de sequência','A corda fica caída no chão antes do treino','Dificuldades mais difíceis: o antigo Difícil virou o Fácil']},
+  {v:'Versão 0.5',i:['Antes de cada minigame: escolha o tempo (15s a 1 min) e a dificuldade','Treino rápido, sem minigame','Errar tira de 1 a 3 segundos do tempo do treino','Acertos Ótimo ou Perfeito deixam o círculo mais rápido','Pular corda agora dura 30 segundos por padrão']},
+  {v:'Versão 0.4',i:['Minigame de pular corda com 45 segundos','O lutador alterna socos de direita e de esquerda no saco de pancada','Cenários de academia diferentes em cada treino','Corrigido: tela de luta travada por um círculo amarelo']},
+  {v:'Versão 0.3',i:['Minigame no treino do saco de pancada: acerte a bolinha branca no tempo certo durante 30 segundos','Cada soco recebe uma avaliação: Perfeito, Ótimo, Bom, Legal ou Dá para melhorar','Nota final de 0 a 10: quanto maior a nota, mais Força você ganha']},
+  {v:'Versão 0.2',i:['Tela da carreira com Ir direto para a luta, Treinar, Redes sociais, Calendário e Salvar','Tela de confronto com dia, hora, público, hype e dificuldade','5 treinos, um para cada atributo','Calendário com o dia atual e o dia da luta','Saves manuais e automáticos no início e no fim de cada luta','3 novos cabelos e 5 novos tipos de barba']},
+  {v:'Versão 0.1',i:['Menu inicial com Jogar, Configurações e Atualizações','Criação de personagem: nome, sobrenome e aparência','Configurações de som, vibração e animações']}];
+const DEF={first:'',last:'',skin:2,hair:1,hairC:0,beard:0,eyes:0,shorts:0,gloves:2};
+const L='#2a0507';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('lut.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('lut.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('lut.'+k)}catch(e){}}};
+
+/* ---------- conferência dos dados salvos ----------
+   Tudo que vem do localStorage passa por aqui antes de ser usado: valor de tipo errado, fora da lista
+   ou fora dos limites volta para o padrão, sem travar o jogo. */
+const CFG_DEF=Object.freeze({som:true,ui:true,vol:80,anim:true,fx:true,bg:true,vib:true,hc:false,slow:false,fps:false,orient:'auto',crowd:'anim',chat:true,nums:'dmg',cb:'off',crowdSnd:true});
+const CFG_RULES={som:'bool',ui:'bool',anim:'bool',fx:'bool',bg:'bool',vib:'bool',hc:'bool',slow:'bool',fps:'bool',chat:'bool',crowdSnd:'bool',
+  vol:{min:0,max:100},orient:['auto','v','h'],crowd:['anim','still','off'],nums:['all','dmg','none'],cb:['off','rg','by']};
+const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function cleanCfg(raw){
+  const out={...CFG_DEF};if(!isObj(raw))return out;
+  for(const [key,rule] of Object.entries(CFG_RULES)){
+    const v=raw[key];
+    if(rule==='bool'){if(typeof v==='boolean')out[key]=v}
+    else if(Array.isArray(rule)){if(rule.includes(v))out[key]=v}
+    else if(Number.isFinite(+v)&&v!==null&&v!==''){out[key]=Math.round(Math.min(rule.max,Math.max(rule.min,+v)))}
+  }
+  return out;
+}
+/* aparência: cada opção precisa existir na lista; nomes viram texto de até 14 letras */
+const LOOK_LISTS={skin:SK,hair:HS,hairC:HC,beard:BD,eyes:EY,shorts:CL,gloves:CL};
+function cleanChar(raw){
+  const c=isObj(raw)?{...raw}:{};
+  for(const [key,list] of Object.entries(LOOK_LISTS)){const v=c[key];c[key]=Number.isInteger(v)&&v>=0&&v<list.length?v:DEF[key]}
+  for(const key of ['first','last'])c[key]=typeof c[key]==='string'?c[key].trim().slice(0,14):'';
+  return c;
+}
+/* atributos: números inteiros entre 1 e 999 */
+const cleanStat=v=>Number.isFinite(+v)&&v!==null?Math.min(999,Math.max(1,Math.round(+v))):5;
+/* preferências dos treinos: tempo da lista e dificuldade existente */
+function cleanPrefs(raw){
+  const out={};if(!isObj(raw))return out;
+  for(const [mode,p] of Object.entries(raw)){if(!isObj(p))continue;
+    out[mode]={...p,time:QT.includes(p.time)?p.time:30,dif:Number.isInteger(p.dif)&&p.dif>=0&&p.dif<=2?p.dif:1}}
+  return out;
+}
+let pv='f',scr='menu',tab='corpo',draft={...DEF},cfg={...CFG_DEF},game=null,saves=[],calM=null,actx,mCb={};
+
+/* ---------- desenho do lutador ---------- */
+function fighter(c,pose){
+  const s=SK[c.skin]||SK[0],h=HC[c.hairC]||HC[0],sh=CL[c.shorts]||CL[0],g=CL[c.gloves]||CL[0],e=EY[c.eyes]||EY[0];
+  const strand=p=>`<polyline points="${p}" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round"/><polyline points="${p}" fill="none" stroke="${h}" stroke-width="8" stroke-linecap="round"/>`;
+  const back={4:`<circle cx="100" cy="40" r="40" fill="${h}"/>`,5:`<path d="M72 46Q64 104 82 112H118Q136 104 128 46Z" fill="${h}"/>`,
+    8:strand('78,38 70,100')+strand('86,30 82,106')+strand('114,30 118,106')+strand('122,38 130,100')}[c.hair]||'';
+  const curto=`<path d="M75 46Q74 17 100 17Q126 17 125 46Q120 30 100 30Q80 30 75 46Z" fill="${h}"/>`;
+  const front=['',curto,
+    `<path d="M74 48L76 26L84 32L88 14L96 26L102 9L108 26L116 14L118 32L126 26L126 48Q118 30 100 30Q82 30 74 48Z" fill="${h}"/>`,
+    `<path d="M93 34L94 7L100 2L106 7L107 34Q100 28 93 34Z" fill="${h}"/>`,
+    `<path d="M75 44Q76 19 100 19Q124 19 125 44Q116 32 100 32Q84 32 75 44Z" fill="${h}"/>`,
+    curto,
+    `<circle cx="100" cy="12" r="11" fill="${h}"/>`+curto,
+    `<path d="M75 46Q70 12 104 7Q136 4 127 26Q127 36 125 46Q120 30 100 30Q80 30 75 46Z" fill="${h}"/>`,
+    curto][c.hair]||'';
+  const bigode=`<path d="M89 63Q100 57 111 63Q106 66 100 64Q94 66 89 63Z" fill="${h}"/>`;
+  const cav=`<path d="M92 72Q100 70 108 72Q106 84 100 84Q94 84 92 72Z" fill="${h}"/>`;
+  const barba=`<path d="M76 56Q77 87 100 87Q123 87 124 56Q122 72 112 74Q100 70 88 74Q78 72 76 56Z" fill="${h}"/>`;
+  const beard=['',cav,barba,bigode,bigode+cav,
+    `<path d="M76 56Q77 87 100 87Q123 87 124 56Q122 72 112 74Q100 70 88 74Q78 72 76 56Z" fill="${h}" opacity=".4" stroke="none"/>`,
+    `<path d="M75 42H81V66L77 63ZM125 42H119V66L123 63Z" fill="${h}"/>`,
+    `<path d="M76 56Q73 106 100 110Q127 106 124 56Q122 72 112 74Q100 70 88 74Q78 72 76 56Z" fill="${h}"/>`+bigode][c.beard]||'';
+  const limb=(p,w)=>`<polyline points="${p}" fill="none" stroke="${L}" stroke-width="${w+5}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${p}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const gL=`${limb('66,98 48,138 74,110',18)}<rect x="64" y="118" width="18" height="9" rx="3" fill="#f4f4f4" transform="rotate(-35 73 122)"/><circle cx="76" cy="106" r="16" fill="${g}"/><path d="M68 100Q76 95 84 100" fill="none" opacity=".4"/>`;
+  const gR=`${limb('134,98 152,138 126,110',18)}<rect x="118" y="118" width="18" height="9" rx="3" fill="#f4f4f4" transform="rotate(35 127 122)"/><circle cx="124" cy="106" r="16" fill="${g}"/><path d="M116 100Q124 95 132 100" fill="none" opacity=".4"/>`;
+  const fist=`<rect x="170" y="88" width="9" height="17" rx="3" fill="#f4f4f4"/><ellipse cx="196" cy="96" rx="18" ry="16" fill="${g}"/><path d="M200 86Q208 96 200 106" fill="none" opacity=".4"/><path d="M150 82H118M156 110H122" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
+  const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="${s}"/><rect x="${x-6}" y="${y+4}" width="12" height="22" rx="4" fill="#26262b"/>`;
+  const arms={punch:gL+limb('132,96 160,98 186,96',17)+fist,
+    punchL:gR+limb('66,98 118,104 186,96',17)+fist,
+    block:limb('66,98 64,132 86,72',18)+limb('134,98 136,132 114,72',18)+`<circle cx="88" cy="64" r="16" fill="${g}"/><circle cx="112" cy="64" r="16" fill="${g}"/><path d="M80 58Q88 53 96 58M104 58Q112 53 120 58" fill="none" opacity=".4"/>`,
+    onlyR:gR,onlyL:gL,
+    rope:limb('66,98 56,132 62,158',16)+limb('134,98 144,132 138,158',16)+hand(62,162)+hand(138,162)+'<path id="rope" d="M62 186Q100 318 138 186" fill="none" stroke="#ffc93c" stroke-width="3.5" stroke-linecap="round"/>'
+  }[pose]||gL+gR;
+  const legs=pose==='kick'
+    ?limb('86,180 82,236',20)+limb('114,178 152,172 186,160',19)+`<ellipse cx="78" cy="242" rx="14" ry="7" fill="${s}"/><ellipse cx="196" cy="157" rx="13" ry="8" fill="${s}" transform="rotate(-20 196 157)"/><path d="M150 150H120M156 192H126" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>`
+    :limb('86,180 80,236',20)+limb('114,180 120,236',20)+`<ellipse cx="76" cy="242" rx="14" ry="7" fill="${s}"/><ellipse cx="124" cy="242" rx="14" ry="7" fill="${s}"/>`;
+  return `<svg viewBox="0 0 200 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lutador">
+  <ellipse cx="100" cy="248" rx="62" ry="9" fill="#000" opacity=".25"/>
+  <g class="bob" stroke="${L}" stroke-width="2.5" stroke-linejoin="round">
+  ${back}
+  ${legs}
+  <rect x="91" y="68" width="18" height="26" fill="${s}"/>
+  <path d="M62 92Q100 82 138 92L130 156H70Z" fill="${s}"/>
+  <path d="M78 112Q90 121 100 112Q110 121 122 112M100 124V148" fill="none" opacity=".35"/>
+  <path d="M68 150H132L137 192H104L100 178L96 192H63Z" fill="${sh}"/>
+  <rect x="68" y="149" width="64" height="9" fill="#000" opacity=".22" stroke="none"/>
+  <circle cx="75" cy="52" r="6" fill="${s}"/><circle cx="125" cy="52" r="6" fill="${s}"/>
+  <ellipse cx="100" cy="50" rx="25" ry="29" fill="${s}"/>
+  <g stroke="none"><ellipse cx="90" cy="51" rx="5" ry="4" fill="#fff"/><ellipse cx="110" cy="51" rx="5" ry="4" fill="#fff"/>
+  <circle cx="90.6" cy="51.4" r="2.7" fill="${e}"/><circle cx="109.4" cy="51.4" r="2.7" fill="${e}"/></g>
+  <path d="M83 41L96 44M117 41L104 44" stroke-width="3" stroke-linecap="round"/>
+  <path d="M93 66Q100 69 107 66" fill="none" stroke-width="2" stroke-linecap="round"/>
+  ${beard}${front}
+  ${arms}
+  </g></svg>`;
+}
+
+/* ---------- lutador de lado e de costas (mesmo traço do de frente) ----------
+   As peças viram uma lista; a mesma lista vira SVG (criação do personagem) ou desenho no canvas (esteira). */
+const SIDE_IDLE={lean:0,legB:[[90,207],[84,236]],legF:[[108,206],[114,236]],armB:[[118,128],[136,90]],armF:[[106,134],[126,100]],glove:1};
+/* pose de corrida: ph = fase da passada; braços opostos às pernas */
+function runPose(ph,tired){
+  const r=n=>Math.round(n*10)/10,HP=[98,176],SH=[100,98];
+  const leg=o=>{const a=Math.sin(ph+o)*.55,b=.18+Math.max(0,Math.sin(ph+o+1.4))*.95,k=[HP[0]+35*Math.sin(a),HP[1]+35*Math.cos(a)];
+    return[k.map(r),[k[0]+36*Math.sin(a-b),k[1]+36*Math.cos(a-b)].map(r)]};
+  const arm=o=>{const a=-Math.sin(ph+o)*.95,e=[SH[0]+30*Math.sin(a),SH[1]+30*Math.cos(a)];
+    return[e.map(r),[e[0]+25*Math.sin(a+1.75),e[1]+25*Math.cos(a+1.75)].map(r)]};
+  return{lean:tired?10:6,legF:leg(0),legB:leg(Math.PI),armF:arm(Math.PI),armB:arm(0),glove:0,tired};
+}
+function hairSide(c,h){
+  const cap='M82 66Q73 44 80 29Q91 17 106 19Q124 21 127 37Q118 30 108 33Q102 38 103 50L99 54Q93 46 90 56Q88 64 82 66Z';
+  const st=(a,b)=>['l',[a,b],8,h,0,1];
+  const back={5:[['p','M82 32Q64 80 78 118H98Q102 88 96 58Z',h]],6:[['c',80,24,11,h]],
+    8:[st([86,34],[76,100]),st([92,28],[86,106]),st([80,44],[70,94])],9:[['p','M82 32Q60 34 62 72Q64 88 72 96Q72 70 86 44Z',h],['c',81,34,5,'#f4f4f4']]}[c.hair]||[];
+  const front={0:[],1:[['p',cap,h]],2:[['p','M80 36L78 14L90 24L95 4L105 20L116 6L118 24L130 20L126 37Q110 26 92 30Z',h],['p',cap,h]],
+    3:[['p','M121 34Q124 6 102 3Q78 5 74 42L82 48Q82 27 101 24Q115 24 118 36Z',h]],4:[['p','M128 40A37 37 0 1 0 82 72L95 61Q96 47 106 42Q116 38 128 40Z',h]],5:[['p',cap,h]],6:[['p',cap,h]],
+    7:[['p','M82 66Q73 44 80 29Q90 10 111 7Q139 5 134 24Q132 32 127 37Q118 30 108 33Q102 38 103 50L99 54Q93 46 90 56Q88 64 82 66Z',h]],
+    8:[['p',cap,h]],9:[['p',cap,h]]}[c.hair]||[];
+  return{back,front};
+}
+function beardSide(c,h){
+  const big=['p','M114 61Q122 58 127 62Q122 66 114 65Z',h],cav=['p','M113 72Q120 71 123 73Q121 84 115 84Q110 80 113 72Z',h];
+  const barba='M99 56Q96 84 112 87Q122 87 125 74Q120 72 114 74Q106 70 104 58Z';
+  return[[],[cav],[['p',barba,h]],[big],[big,cav],[['p',barba,h,{o:.4,ns:1}]],[['p','M97 40H103V64L99 62Z',h]],
+    [['p','M99 56Q95 102 116 110Q126 100 125 74Q120 72 114 74Q106 70 104 58Z',h],big]][c.beard]||[];
+}
+function sideOps(c,P){
+  const s=SK[c.skin]||SK[0],h=HC[c.hairC]||HC[0],sh=CL[c.shorts]||CL[0],g=CL[c.gloves]||CL[0],e=EY[c.eyes]||EY[0];
+  const HZ=[[98,176],[100,98]],H=hairSide(c,h),O=[];
+  const leg=(k,dark)=>{O.push(['l',[HZ[0],k[0],k[1]],20,s,dark]);const[ax,ay]=k[1];O.push(['e',ax+7,ay+5,14,7,s,0,{dk:dark}])};
+  const arm=(k,dark)=>{const[hx,hy]=k[1];O.push(['l',[HZ[1],k[0],k[1]],17,s,dark]);
+    if(P.glove){O.push(['c',hx,hy,15,g,{dk:dark}]);O.push(['p',`M${hx-7} ${hy-6}Q${hx} ${hy-11} ${hx+7} ${hy-6}`,'none',{o:.4}])}
+    else O.push(['c',hx,hy,8.5,s,{dk:dark}])};
+  arm(P.armB,1);leg(P.legB,1);
+  O.push(['g',P.lean||0,HZ[0]]);
+  H.back.forEach(o=>O.push(o));
+  O.push(['p','M92 68H106V94H92Z',s]);
+  O.push(['p','M79 90Q100 80 118 90Q127 116 117 154H83Q73 122 79 90Z',s]);
+  if(c.shirt){O.push(['p','M80 92Q100 83 117 92Q125 116 117 146H83Q74 120 80 92Z',c.shirt]);if(c.aluna)O.push(['p','M84 128H121',null,{o:.3}])}
+  else O.push(['p','M102 110Q111 119 118 111',null,{o:.35}]);
+  O.push(['G']);
+  leg(P.legF,0);
+  O.push(['p','M82 150H118L124 190H76Z',sh]);O.push(['p','M82 149H118V158H82Z','#000',{o:.22,ns:1}]);
+  O.push(['g',P.lean||0,HZ[0]]);
+  O.push(['e',102,50,24,29,s]);
+  O.push(['p','M124 46Q131 54 125 59',s]);
+  H.front.forEach(o=>O.push(o));
+  O.push(['c',97,52,6,s]);
+  O.push(['e',115,51,3.6,4,'#fff',0,{ns:1}]);O.push(['c',116.6,51.4,2.4,e,{ns:1}]);
+  O.push(['p','M109 42L121 44',null,{sw:3}]);
+  O.push(['p','M114 67Q118 68 122 66',null,{sw:2}]);
+  beardSide(c,h).forEach(o=>O.push(o));
+  if(P.tired)O.push(['c',128,40,4,'#8ecbff',{ns:1}]);
+  arm(P.armF,0);
+  O.push(['G']);
+  return O;
+}
+/* lista de peças -> SVG */
+function opsSVG(O){
+  const st=x=>x&&x.ns?' stroke="none"':x&&x.sw?` stroke-width="${x.sw}" stroke-linecap="round"`:'';
+  const op=x=>x&&x.o?` opacity="${x.o}"`:'',dk=(x,f)=>x&&x.dk?f:'';
+  return O.map(o=>{switch(o[0]){
+    case 'p':return `<path d="${o[1]}" fill="${o[2]||'none'}"${st(o[3])}${op(o[3])}/>`+dk(o[3],`<path d="${o[1]}" fill="#000" opacity=".22" stroke="none"/>`);
+    case 'c':return `<circle cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="${o[4]}"${st(o[5])}/>`+dk(o[5],`<circle cx="${o[1]}" cy="${o[2]}" r="${o[3]}" fill="#000" opacity=".22" stroke="none"/>`);
+    case 'e':return `<ellipse cx="${o[1]}" cy="${o[2]}" rx="${o[3]}" ry="${o[4]}" fill="${o[5]}"${st(o[7])}/>`+dk(o[7],`<ellipse cx="${o[1]}" cy="${o[2]}" rx="${o[3]}" ry="${o[4]}" fill="#000" opacity=".22" stroke="none"/>`);
+    case 'l':{const p=o[1].map(q=>q.join(',')).join(' '),w=o[2];return `<polyline points="${p}" fill="none" stroke="${L}" stroke-width="${w+5}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${p}" fill="none" stroke="${o[3]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`+(o[4]?`<polyline points="${p}" fill="none" stroke="#000" opacity=".22" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`:'')}
+    case 'g':return `<g transform="rotate(${o[1]} ${o[2][0]} ${o[2][1]})">`;
+    case 'G':return '</g>';}}).join('');
+}
+/* lista de peças -> canvas (mesma escala de 200 x 262 do SVG) */
+const P2D={};const p2d=d=>P2D[d]||(P2D[d]=new Path2D(d));
+function opsCanvas(x,O){
+  x.save();x.lineJoin='round';x.lineCap='round';x.strokeStyle=L;
+  const fin=(path,fill,m,shape)=>{m=m||{};x.save();if(m.o)x.globalAlpha=m.o;
+    if(fill&&fill!=='none'){x.fillStyle=fill;shape?(x.beginPath(),shape(),x.fill()):x.fill(path)}
+    if(!m.ns){x.lineWidth=m.sw||2.5;shape?(x.beginPath(),shape(),x.stroke()):x.stroke(path)}
+    if(m.dk){x.globalAlpha=.22;x.fillStyle='#000';shape?(x.beginPath(),shape(),x.fill()):x.fill(path)}
+    x.restore()};
+  for(const o of O){switch(o[0]){
+    case 'p':fin(p2d(o[1]),o[2],o[3]);break;
+    case 'c':fin(null,o[4],o[5],()=>x.arc(o[1],o[2],o[3],0,7));break;
+    case 'e':fin(null,o[5],o[7],()=>x.ellipse(o[1],o[2],o[3],o[4],0,0,7));break;
+    case 'l':{const line=()=>{x.beginPath();o[1].forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]))};
+      line();x.strokeStyle=L;x.lineWidth=o[2]+5;x.stroke();x.strokeStyle=o[3];x.lineWidth=o[2];x.stroke();
+      if(o[4]){x.save();x.globalAlpha=.22;x.strokeStyle='#000';x.stroke();x.restore()}x.strokeStyle=L;break}
+    case 'g':x.save();x.translate(o[2][0],o[2][1]);x.rotate(o[1]*Math.PI/180);x.translate(-o[2][0],-o[2][1]);break;
+    case 'G':x.restore();break;}}
+  x.restore();
+}
+/* de costas */
+function fighterBack(c){
+  const s=SK[c.skin]||SK[0],h=HC[c.hairC]||HC[0],sh=CL[c.shorts]||CL[0],g=CL[c.gloves]||CL[0];
+  const limb=(p,w)=>`<polyline points="${p}" fill="none" stroke="${L}" stroke-width="${w+5}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${p}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const strand=p=>`<polyline points="${p}" fill="none" stroke="${L}" stroke-width="12" stroke-linecap="round"/><polyline points="${p}" fill="none" stroke="${h}" stroke-width="8" stroke-linecap="round"/>`;
+  const cap=`<path d="M75 50Q74 17 100 17Q126 17 125 50Q122 70 100 72Q78 70 75 50Z" fill="${h}"/>`;
+  const hair=['',cap,
+    `<path d="M74 48L76 24L84 30L88 12L96 24L102 7L108 24L116 12L118 30L126 24L126 48Z" fill="${h}"/>`+cap,
+    `<path d="M93 74L94 7L100 2L106 7L107 74Z" fill="${h}"/>`,
+    `<circle cx="100" cy="40" r="40" fill="${h}"/>`,
+    `<path d="M72 46Q64 108 82 114H118Q136 108 128 46Q126 18 100 17Q74 18 72 46Z" fill="${h}"/>`,
+    `<circle cx="100" cy="13" r="11" fill="${h}"/>`+cap,
+    `<path d="M78 34Q78 4 104 5Q128 6 124 34Z" fill="${h}"/>`+cap,
+    cap+strand('80,46 72,100')+strand('90,56 86,108')+strand('110,56 114,108')+strand('120,46 128,100'),
+    cap][c.hair]||'';
+  return `<svg viewBox="0 0 200 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lutador de costas">
+  <ellipse cx="100" cy="248" rx="62" ry="9" fill="#000" opacity=".25"/>
+  <g class="bob" stroke="${L}" stroke-width="2.5" stroke-linejoin="round">
+  <circle cx="76" cy="106" r="16" fill="${g}"/><circle cx="124" cy="106" r="16" fill="${g}"/>
+  ${limb('66,98 48,138 74,110',18)}${limb('134,98 152,138 126,110',18)}
+  ${limb('86,180 80,236',20)}${limb('114,180 120,236',20)}<ellipse cx="80" cy="240" rx="12" ry="7" fill="${s}"/><ellipse cx="120" cy="240" rx="12" ry="7" fill="${s}"/>
+  <rect x="91" y="68" width="18" height="26" fill="${s}"/>
+  <path d="M62 92Q100 82 138 92L130 156H70Z" fill="${s}"/>
+  <path d="M100 100V150M80 108Q88 118 96 110M104 110Q112 118 120 108" fill="none" opacity=".3"/>
+  <path d="M68 150H132L137 192H63Z" fill="${sh}"/><path d="M100 160V192" fill="none" opacity=".35"/>
+  <rect x="68" y="149" width="64" height="9" fill="#000" opacity=".22" stroke="none"/>
+  <circle cx="75" cy="52" r="6" fill="${s}"/><circle cx="125" cy="52" r="6" fill="${s}"/>
+  <ellipse cx="100" cy="50" rx="25" ry="29" fill="${s}"/>
+  ${hair}
+  </g></svg>`;
+}
+/* vista: f = frente, r = lado direito, l = lado esquerdo, b = costas */
+function fighterView(c,v){
+  if(v==='b')return fighterBack(c);
+  if(v!=='l'&&v!=='r')return fighter(c);
+  const body=opsSVG(sideOps(c,SIDE_IDLE));
+  return `<svg viewBox="0 0 200 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lutador de lado">
+  <ellipse cx="100" cy="248" rx="46" ry="9" fill="#000" opacity=".25"/>
+  <g class="bob" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"><g${v==='l'?' transform="translate(200 0) scale(-1 1)"':''}>${body}</g></g></svg>`;
+}
+
+/* ---------- calendário do jogo ---------- */
+function dateOf(d){let y=Math.floor(d/365),r=d%365,m=0;while(r>=MD[m]){r-=MD[m];m++}return{y,m,dd:r+1,wd:WD[d%7]}}
+const fmt=d=>{const t=dateOf(d);return `${t.wd}, ${t.dd} de ${MO[t.m]}`};
+const monthStart=(y,m)=>y*365+MD.slice(0,m).reduce((a,b)=>a+b,0);
+
+/* ---------- carreira ---------- */
+const full=c=>[c.first,c.last].map(x=>(x||'').trim()).filter(Boolean).join(' ');
+const pow=st=>Object.values(st).reduce((a,b)=>a+b,0);
+function genOpp(n){
+  const total=20+n*14+rnd(9),w=Object.keys(ST).map(()=>1+Math.random()),sw=w.reduce((a,b)=>a+b,0),stats={};
+  Object.keys(ST).forEach((k,i)=>stats[k]=Math.max(1,Math.round(total*w[i]/sw)));
+  return{first:FN[rnd(FN.length)],last:SN[rnd(SN.length)],skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length),stats};
+}
+function schedule(){
+  game.n++;
+  const hype=Math.min(5,Math.max(1,1+Math.floor((game.n-1)/2)+(game.streak>=2?1:0)));
+  game.next={day:game.day+7,hour:['19:00','20:00','21:00','22:00'][rnd(4)],hype,crowd:Math.round((70+rnd(50))*2.5**(hype-1)),opp:genOpp(game.n)};
+}
+function difficulty(){const r=pow(game.next.opp.stats)/pow(game.stats);return DIF[r<.85?0:r<1.05?1:r<1.25?2:3]}
+function persist(){store.set('game',game)}
+/* conserta saves antigos ou corrompidos: campo faltando vira o valor padrão em vez de travar o jogo */
+function fixGame(g){
+  if(!g||typeof g!=='object'||!g.char||typeof g.char!=='object')return null;
+  const num=(v,d)=>Number.isFinite(v)?v:d;
+  g.char=cleanChar(g.char);
+  const st=isObj(g.stats)?g.stats:{};
+  g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,cleanStat(st[k])]));
+  ['day','n','w','l','streak'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
+  if(g.last===undefined)g.last=null;
+  const nx=g.next;
+  if(!nx||!nx.opp||!nx.opp.stats||!Number.isFinite(nx.day)){const keep=game;game=g;g.n=Math.max(0,g.n-1);schedule();game=keep}
+  else{nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]))}
+  return g;
+}
+
+function newGame(){
+  /* nova carreira: guarda só o último save em "Carreira anterior" e limpa a lista */
+  if(game||saves.length){
+    archiveCurrent();saves=[];store.set('saves',saves);
+  }
+  game={char:{...draft},stats:{for:5,vel:5,res:5,tec:5,def:5},day:0,n:0,w:0,l:0,streak:0,last:null};
+  schedule();persist();
+}
+
+/* ---------- saves ---------- */
+/* guarda o último save da carreira atual na lista de carreiras anteriores */
+function archiveCurrent(){
+  const last=saves[0]||(game&&{id:'u'+Date.now(),t:Date.now(),kind:'ultimo',game:JSON.parse(JSON.stringify(game))});
+  if(!last)return;
+  archives.unshift(last);archives=archives.slice(0,10);store.set('archs',archives);
+}
+function addSave(kind){
+  saves.unshift({id:Date.now()+''+rnd(1000),t:Date.now(),kind,game:JSON.parse(JSON.stringify(game))});
+  while(saves.length>30){let i=-1;for(let j=saves.length-1;j>=0;j--)if(saves[j].kind!=='manual'){i=j;break}saves.splice(i>-1?i:saves.length-1,1)}
+  store.set('saves',saves);
+}
+const KIND={ultimo:'Último estado',manual:'Manual','auto-ini':'Automático · início da luta','auto-fim':'Automático · fim da luta'};
+
+/* ---------- efeitos ---------- */
+function tap(){
+  if(cfg.som&&cfg.ui&&vol()){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),v=actx.createGain(),t=actx.currentTime;o.type='square';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(260,t+.08);v.gain.setValueAtTime(.06*vol(),t);v.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(v).connect(actx.destination);o.start();o.stop(t+.11)}catch(e){}}
+  if(cfg.vib){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+}
+/* ---------- timers por modo ----------
+   Timers da luta ('fight') e dos treinos ('qte') ficam registrados para serem cancelados todos juntos ao sair da tela. */
+const Timers={list:{},
+  set(scope,fn,ms){const id=setTimeout(()=>{this.list[scope]?.delete(id);fn()},ms);(this.list[scope]||(this.list[scope]=new Set())).add(id);return id},
+  clear(scope){for(const id of this.list[scope]||[])clearTimeout(id);this.list[scope]=new Set()}};
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+function ask(text,no,yes,onYes,onNo){$('mText').textContent=text;$('mNo').textContent=no;$('mYes').textContent=yes;mCb={yes:onYes,no:onNo};$('modal').hidden=false}
+
+/* ---------- telas ---------- */
+const NEED=['hub','treino','qte','vs','arena','result','cal','social','saves'];
+function go(s){
+  if(NEED.includes(s)&&!game&&s!=='saves')s='menu';
+  /* saiu da luta ou do treino por qualquer caminho: limpa tudo daquele modo */
+  if(s!=='arena'&&F)leaveArena();
+  if(s!=='qte'&&Q)leaveQte();
+  if(s!=='arena')SND.ambStop();
+  scr=s;
+  document.querySelectorAll('.scr').forEach(el=>el.hidden=el.id!==s);
+  ({menu:()=>{const src=game||saves[0]?.game||archives[0]?.game,has=!!src;$('menuFighter').innerHTML=fighter(src?src.char:DEF);$('cont').hidden=!has;$('play').classList.toggle('main',!has)},
+    criar:()=>{$('fFirst').value=draft.first;$('fLast').value=draft.last;$('err').textContent='';drawCreator()},
+    hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
+}
+
+function drawCreator(){
+  $('prevSvg').innerHTML=fighterView(draft,pv);
+  document.querySelectorAll('#pvw button').forEach(b=>{const on=b.dataset.pv===pv;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('prevName').textContent=full(draft);
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const sw=(k,a,l)=>`<div class="row"><p>${l}</p><div class="sw">${a.map((c,i)=>`<button class="dot${draft[k]===i?' on':''}" style="--c:${c}" data-k="${k}" data-v="${i}" aria-label="${l} ${i+1}" aria-pressed="${draft[k]===i}"></button>`).join('')}</div></div>`;
+  const ch=(k,a,l)=>`<div class="row"><p>${l}</p><div class="chips">${a.map((t,i)=>`<button class="chip${draft[k]===i?' on':''}" data-k="${k}" data-v="${i}" aria-pressed="${draft[k]===i}">${t}</button>`).join('')}</div></div>`;
+  $('opts').innerHTML={
+    corpo:sw('skin',SK,'Tom de pele')+sw('eyes',EY,'Cor dos olhos'),
+    cabelo:ch('hair',HS,'Estilo do cabelo')+sw('hairC',HC,'Cor do cabelo')+ch('beard',BD,'Barba'),
+    roupa:sw('shorts',CL,'Cor do calção')+sw('gloves',CL,'Cor das luvas')
+  }[tab];
+}
+
+const statRows=st=>Object.keys(ST).map(k=>`<div class="stat"><span>${ST[k]}</span><div class="bar"><i style="width:${Math.min(100,st[k]*2)}%"></i></div><b>${st[k]}</b></div>`).join('');
+const left=()=>game.next.day-game.day;
+
+function drawHub(){
+  const t=dateOf(game.day);
+  $('hubDay').textContent=`Dia ${game.day+1} · ${t.dd} ${MO[t.m].slice(0,3)}`;
+  $('hubFig').innerHTML=fighter(game.char);
+  $('hubName').textContent=full(game.char);
+  $('hubRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas`;
+  $('hubStats').innerHTML=statRows(game.stats);
+  $('hubPow').innerHTML=`Poder total: <b>${pow(game.stats)}</b>`;
+  const n=game.next,o=n.opp,l=left();
+  $('goTxt').textContent=l>0?'Ir direto para a luta':'Ir para a luta';
+  $('goSub').textContent=`vs ${full(o)} · ${l>0?`em ${l} ${l===1?'dia':'dias'}`:'hoje'} · ${n.hour}`;
+}
+
+function drawTrain(){
+  $('trDay').textContent=`Faltam ${left()} ${left()===1?'dia':'dias'}`;
+  const block=left()<=0;
+  $('trNote').textContent=block?'Hoje é dia de luta. Não dá para treinar agora.':'Cada treino gasta 1 dia e aumenta um atributo.';
+  $('trList').innerHTML=TR.map((t,i)=>`<button class="tr" data-train="${i}"${block?' disabled':''}><div class="h"><b>${t.n}</b><em>${t.mini?'Minigame · ':''}+ ${ST[t.s]}</em></div><p>${t.d}</p><div class="stat"><span>${ST[t.s]}</span><div class="bar"><i style="width:${Math.min(100,game.stats[t.s]*2)}%"></i></div><b>${game.stats[t.s]}</b></div></button>`).join('');
+}
+function train(i){
+  if(left()<=0)return toast('Hoje é dia de luta!');
+  if(TR[i].mini){qMode=TR[i].mini;return go('qte')}
+  const t=TR[i],g=1+(Math.random()<.35?1:0);
+  game.stats[t.s]+=g;game.day++;persist();
+  toast(left()<=0?`+${g} ${ST[t.s]} · Hoje é dia de luta!`:`+${g} ${ST[t.s]} · ${fmt(game.day)}`);
+  drawTrain();
+}
+
+/* ---------- minigames de treino ---------- */
+const WIN=260;
+const RATE=[[40,'Perfeito!',100,'#ffc93c'],[80,'Ótimo!',85,'var(--goodl)'],[130,'Bom!',70,'var(--info)'],[190,'Legal',50,'#fff3e3'],[WIN,'Dá para melhorar',30,'#f3c9b8']];
+const nota=g=>g.toFixed(1).replace('.',',');
+
+/* pessoas ao fundo (silhuetas) */
+function sil(x,y,s,k){
+  const c='#2a0508',P=(a,w)=>`<polyline points="${a.map(([u,v])=>`${x+u*s},${y+v*s}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w*s}" stroke-linecap="round" stroke-linejoin="round"/>`,H=(u,v)=>`<circle cx="${x+u*s}" cy="${y+v*s}" r="${17*s}" fill="${c}"/>`;
+  return ({
+    guarda:P([[-16,0],[-12,-72],[0,-80],[12,-72],[18,0]],18)+P([[0,-80],[2,-136]],36)+P([[-14,-130],[-30,-104],[-6,-146]],13)+P([[16,-130],[34,-108],[22,-150]],13)+H(4,-162),
+    rosca:P([[-14,0],[-10,-72],[10,-72],[14,0]],18)+P([[0,-74],[0,-136]],36)+P([[-16,-130],[-22,-76]],13)+P([[16,-130],[26,-96],[18,-128]],13)+`<rect x="${x+8*s}" y="${y-142*s}" width="${22*s}" height="${12*s}" rx="${4*s}" fill="${c}"/>`+`<rect x="${x-32*s}" y="${y-82*s}" width="${22*s}" height="${12*s}" rx="${4*s}" fill="${c}"/>`+H(0,-160),
+    corre:P([[-30,-10],[-14,-42],[-4,-74]],17)+P([[34,-30],[16,-48],[6,-74]],17)+P([[0,-74],[10,-132]],34)+P([[2,-126],[-20,-104],[-30,-120]],12)+P([[16,-126],[36,-104],[44,-118]],12)+H(14,-156),
+    supino:P([[-70,-40],[-40,-40],[-34,0]],16)+P([[-40,-40],[-20,-60],[-8,0]],16)+P([[-40,-44],[50,-44]],34)+P([[20,-56],[22,-120]],12)+P([[40,-56],[40,-120]],12)+`<rect x="${x-20*s}" y="${y-128*s}" width="${100*s}" height="${8*s}" fill="${c}"/><rect x="${x-26*s}" y="${y-146*s}" width="${14*s}" height="${44*s}" rx="${4*s}" fill="${c}"/><rect x="${x+72*s}" y="${y-146*s}" width="${14*s}" height="${44*s}" rx="${4*s}" fill="${c}"/>`+H(68,-48)
+  })[k];
+}
+const halter=(x,y,r)=>`<rect x="${x-r*1.6}" y="${y-r*.25}" width="${r*3.2}" height="${r*.5}" fill="#1c1c20"/><rect x="${x-r*1.9}" y="${y-r}" width="${r*.8}" height="${r*2}" rx="${r*.25}" fill="#2a2a30"/><rect x="${x+r*1.1}" y="${y-r}" width="${r*.8}" height="${r*2}" rx="${r*.25}" fill="#2a2a30"/>`;
+const SCENES={
+  /* canto de luta: ringue, sacos, rack de halteres */
+  saco:`<defs><pattern id="tij" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="120" height="60" fill="#5a0c12"/><path d="M0 0.5H120M0 30.5H120M60 0V30M0 30V60M120 30V60" stroke="#4b0910" stroke-width="3"/></pattern></defs>
+  <rect width="2400" height="700" fill="url(#tij)"/>
+  ${[260,1560,2000].map(x=>`<rect x="${x}" y="70" width="230" height="150" rx="6" fill="#7e2a2c"/><path d="M${x+115} 70V220M${x} 145H${x+230}" stroke="#4b0910" stroke-width="8"/><rect x="${x}" y="70" width="230" height="150" rx="6" fill="none" stroke="#3a070b" stroke-width="10"/>`).join('')}
+  <rect x="1290" y="150" width="130" height="180" rx="6" fill="#ffc93c" opacity=".55"/><circle cx="1355" cy="225" r="34" fill="#c81d25"/><rect x="1310" y="282" width="90" height="12" rx="4" fill="#5a0c12"/><rect x="1320" y="302" width="70" height="10" rx="4" fill="#5a0c12"/>
+  <circle cx="1060" cy="120" r="42" fill="#e8e1d4" opacity=".7" stroke="#3a070b" stroke-width="8"/><path d="M1060 120V92M1060 120L1080 132" stroke="#3a070b" stroke-width="6" stroke-linecap="round"/>
+  <rect x="0" y="676" width="2400" height="24" fill="#3f080c"/>
+  <!-- ringue -->
+  <rect x="640" y="596" width="640" height="104" fill="#2c0609"/><rect x="640" y="596" width="640" height="16" fill="#9b1b22"/>
+  <rect x="660" y="420" width="18" height="180" fill="#1e1e22"/><rect x="1242" y="420" width="18" height="180" fill="#1e1e22"/>
+  <rect x="740" y="448" width="12" height="150" fill="#1e1e22" opacity=".7"/><rect x="1168" y="448" width="12" height="150" fill="#1e1e22" opacity=".7"/>
+  ${[462,506,550].map(y=>`<path d="M669 ${y}H1251" stroke="#e8e1d4" stroke-width="7" opacity=".55"/>`).join('')}
+  ${sil(900,596,1.05,'guarda')}${sil(1080,596,1.05,'guarda')}
+  <!-- sacos ao fundo -->
+  ${[1880,2120].map(x=>`<path d="M${x} 0V250" stroke="#7a7d82" stroke-width="5" opacity=".6"/><rect x="${x-38}" y="250" width="76" height="200" rx="22" fill="#1d1d21" opacity=".8"/><rect x="${x-38}" y="276" width="76" height="16" fill="#7d1419"/>`).join('')}
+  <!-- rack de halteres -->
+  <rect x="1500" y="560" width="300" height="16" rx="4" fill="#1d1d21"/><rect x="1510" y="620" width="280" height="16" rx="4" fill="#1d1d21"/>
+  <path d="M1515 576V700M1785 576V700" stroke="#1d1d21" stroke-width="14"/>
+  ${[1550,1610,1670,1730].map((x,i)=>halter(x,548,14+i*2)+halter(x,608,16+i*2)).join('')}
+  ${sil(2000,700,1.2,'rosca')}${sil(400,700,1.15,'guarda')}
+  <rect y="696" width="2400" height="104" fill="#3a070b"/>
+  ${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M${i*220} 696L${i*220-120} 800" stroke="#320609" stroke-width="4"/>`).join('')}
+  <rect y="696" width="2400" height="6" fill="#2a0507"/>`,
+  /* área funcional: espelhos, caixas, kettlebells, esteira, supino */
+  corda:`<rect width="2400" height="700" fill="#4c0b16"/>
+  ${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(i=>`<rect x="${i*200}" y="0" width="196" height="700" fill="#541020"/>`).join('')}
+  <rect x="0" y="40" width="2400" height="26" fill="#c81d25" opacity=".55"/>
+  <rect x="640" y="130" width="1120" height="500" fill="#7a3440" stroke="#2e0711" stroke-width="12"/>
+  ${[880,1200,1520].map(x=>`<path d="M${x} 130V630" stroke="#2e0711" stroke-width="8"/>`).join('')}
+  ${[700,980,1290,1590].map(x=>`<path d="M${x} 600L${x+150} 160" stroke="#fff" stroke-width="18" opacity=".08"/><path d="M${x+40} 600L${x+170} 230" stroke="#fff" stroke-width="7" opacity=".08"/>`).join('')}
+  ${sil(1130,620,.8,'guarda').replace(/#2a0508/g,'#5c2430')}
+  <circle cx="1660" cy="98" r="30" fill="#e8e1d4" opacity=".7" stroke="#2e0711" stroke-width="7"/><path d="M1660 98V80M1660 98L1674 106" stroke="#2e0711" stroke-width="5" stroke-linecap="round"/>
+  <rect x="0" y="676" width="2400" height="24" fill="#360812"/>
+  <!-- esteira -->
+  <path d="M300 690L520 690L560 640L320 640Z" fill="#1d1d21"/><path d="M520 640L540 470M560 640L560 470" stroke="#1d1d21" stroke-width="12"/><rect x="510" y="450" width="70" height="30" rx="6" fill="#26262b"/>
+  ${sil(430,640,1.05,'corre')}
+  <!-- caixas de salto -->
+  <rect x="760" y="580" width="160" height="120" rx="8" fill="#2a0610"/><rect x="790" y="490" width="110" height="90" rx="8" fill="#350914"/><path d="M780 640H900" stroke="#c81d25" stroke-width="6" opacity=".6"/>
+  <!-- kettlebells -->
+  ${[1500,1570,1640,1710].map((x,i)=>`<circle cx="${x}" cy="${676-i*2}" r="${24+i*3}" fill="#1d1d21"/><path d="M${x-14-i} ${656-i*5}Q${x} ${626-i*7} ${x+14+i} ${656-i*5}" fill="none" stroke="#1d1d21" stroke-width="8"/>`).join('')}
+  <!-- supino -->
+  <rect x="1860" y="636" width="200" height="22" rx="8" fill="#26262b"/><path d="M1880 658V700M2040 658V700M1890 636V520M2030 636V520" stroke="#1d1d21" stroke-width="10"/>
+  ${sil(1960,640,1.15,'supino')}
+  <rect y="696" width="2400" height="104" fill="#2f0710"/>
+  <rect x="860" y="716" width="680" height="70" rx="10" fill="#1f050b"/><rect x="860" y="716" width="680" height="70" rx="10" fill="none" stroke="#c81d25" stroke-width="4" opacity=".5"/>
+  ${[0,1,2,3,4,5,6,7].map(i=>`<path d="M0 ${704+i*14}H860M1540 ${704+i*14}H2400" stroke="#280610" stroke-width="2"/>`).join('')}
+  <rect y="696" width="2400" height="6" fill="#22050b"/>`
+};
+
+const MG={
+  saco:{t:'Saco de pancada',s:'for',zx:[30,40],zy:[40,42],
+    sum:'Acerte os socos no saco no tempo certo.',
+    cel:['Toque na bolinha quando o círculo fechar'],pc:['Espaço ou Enter: socar'],
+    steps:['Uma bolinha aparece no saco e um círculo amarelo começa a fechar em volta dela.','Soque quando o círculo encostar na bolinha. Quanto mais perto do momento certo, melhor a nota do soco (de Dá para melhorar até Perfeito).','Os socos alternam entre jab e direto, uma mão de cada vez.','Errar o soco ou deixar a bolinha passar tira de 1 a 3 segundos do tempo.','Socos Ótimo ou Perfeito aceleram o ritmo.','No fim, a nota do treino (0 a 10) define quanto de Força você ganha.']},
+  corda:{t:'Pular corda',s:'vel',
+    sum:'Pule a corda no tempo certo.',
+    cel:['Toque em qualquer lugar da tela para pular'],pc:['Espaço ou Enter: pular'],
+    steps:['Uma linha sobe e desce na barra quadriculada ao lado do lutador.','Pule quando a linha estiver sobre a parte verde. Quanto mais perto do meio do verde, melhor o pulo.','A corda chega aos pés junto com a linha, então o pulo acompanha a corda.','No Fácil, às vezes aparece um Duplo: duas partes verdes seguidas, um pulo em cada uma.','Errar o pulo tira de 1 a 3 segundos do tempo.','Pulos Ótimo ou Perfeito aceleram o ritmo, e sequências grandes dão bônus na nota.','No fim, a nota do treino (0 a 10) define quanto de Velocidade você ganha.']},
+  corrida:{t:'Corrida na esteira',s:'res',
+    sum:'Corra na esteira contra o treinador ou uma aluna da academia.',
+    cel:['Toque alternando os lados esquerdo e direito da tela','Toque na garrafa de água quando ela aparecer'],pc:['A e D (ou ← e →): passadas','W, ↑ ou espaço: pegar a água'],
+    steps:['Cada toque é uma passada: alterne esquerda e direita. Quanto mais rápido você alterna, mais rápido corre.','Tocar o mesmo lado duas vezes seguidas é um passo trocado e faz você perder velocidade.','Acima do seu ritmo confortável o fôlego cai. Sem fôlego, você fica lento por alguns segundos. O ritmo confortável cresce com a Resistência.','De vez em quando aparece uma garrafa de água no suporte da esteira: pegue para recuperar fôlego.','Cumpra os comandos da esteira: TIRO (acelere bastante), DESACELERA (fique na faixa verde) e SUBIDA (passadas longas, no compasso).','A meta é sorteada: chegar primeiro a uma distância ou correr mais num tempo, com base na sua Resistência.','A nota mistura os comandos cumpridos e o resultado da corrida, e define quanto de Resistência você ganha.']},
+  esquiva:{t:'Treino de esquiva',s:'def',
+    sum:'Esquive e defenda os golpes do treinador, em primeira pessoa.',
+    cel:['Toque no lado oposto ao soco para esquivar','Botões Abaixar e Defender'],pc:['← e → (ou A e D): esquivar','↓ ou S: abaixar · Espaço: defender'],
+    steps:['O treinador ataca você. Um "!" mostra de onde o golpe vem.','Soco vindo pela esquerda: esquive para a direita. Pela direita: esquive para a esquerda.','Gancho alto: abaixe.','Golpe com brilho azul: só defender resolve. Defender um golpe vermelho também vale, mas pontua menos.','No Difícil, cuidado com as fintas: o treinador ameaça e não bate.','Errar tira de 1 a 3 segundos do tempo. Acertos Ótimo ou Perfeito aceleram o ritmo.','No fim, a nota do treino (0 a 10) define quanto de Defesa você ganha.']}
+};
+const QT=[15,30,45,60],QTM={15:.6,30:1,45:1.25,60:1.45};
+/* dificuldade: [nome, saco: tempo do círculo (ms), corda: tempo da linha atravessar a barra (ms), ganho, janela de acerto, metade da parte verde da corda, corrida: tempo do obstáculo cruzar a tela (ms), esquiva: tempo do golpe (ms)] */
+const QD=[['Fácil',800,1100,1,1,.09,1600,1150],['Normal',620,1060,1.35,.85,.07,1300,920],['Difícil',480,900,1.75,.7,.058,1050,740]];
+let Q=null,qMode='saco',mgPref={},archives=[],savesFrom='hub';
+const pref=()=>{let p=mgPref[qMode];if(!p||typeof p!=='object')p=mgPref[qMode]={time:30,dif:1};
+  if(!(p.dif>=0&&p.dif<QD.length))p.dif=1;if(!QTM[p.time])p.time=30;return p};
+const cap=p=>4*QD[p.dif][3]*QTM[p.time];
+const x1=v=>v.toFixed(1).replace('.',',')+'x';
+const ROPE_DOWN=318;
+const ICON_CEL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICON_PC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let qHelp=false;
+function drawQMenu(){
+  const m=MG[qMode],p=pref();$('qte').classList.add('pre');
+  $('qTime').textContent=p.time+'s';
+  if(qHelp){$('qOv').innerHTML=`<div class="card qh"><h3>Como funciona</h3><span class="lbl">${m.t}</span><ol>${m.steps.map(t=>`<li>${t}</li>`).join('')}</ol><button class="btn main" data-qhelp="0">Voltar</button></div>`;$('qOv').hidden=false;return}
+  const ctl=(ic,nm,a)=>`<div><span class="ci">${ic}</span><b>${nm}</b>${a.map(t=>`<span>${t}</span>`).join('')}</div>`;
+  $('qOv').innerHTML=`<div class="card qm"><div class="qa"><h3>${m.t}</h3><p>${m.sum}</p>
+    <div class="ctl2">${ctl(ICON_CEL,'Celular',m.cel)}${ctl(ICON_PC,'PC',m.pc)}</div>
+    <button class="more" data-qhelp="1">Saiba mais</button></div>
+    <div class="qb"><div class="opt"${qMode==='corrida'?' hidden':''}><span class="lbl">Tempo de treino</span><div class="chips">${QT.map(t=>`<button class="chip${p.time===t?' on':''}" data-qt="${t}">${t<60?t+'s':'1 min'}</button>`).join('')}</div></div>
+    ${qMode==='corrida'?`<div class="opt"><span class="lbl">Meta</span><p style="margin:0;font-size:14px">Sorteada na hora (distância ou tempo), com base na sua Resistência</p></div>`:''}
+    <div class="opt"><span class="lbl">Dificuldade</span><div class="chips">${QD.map((d,i)=>`<button class="chip${p.dif===i?' on':''}" data-qd="${i}">${d[0]}</button>`).join('')}</div></div>
+    <p class="max">Ganho máximo: <b>+${Math.round(cap(p))} ${ST[m.s]}</b></p>
+    <button class="btn main" id="qteGo">Começar</button>
+    <button class="quick" id="qteQuick">Treino rápido, sem minigame (+1 ou +2 ${ST[m.s]})</button></div></div>`;
+  $('qOv').hidden=false;
+}
+function drawQte(){
+  if(Q&&Q.raf)cancelAnimationFrame(Q.raf);
+  const m=MG[qMode];Q={state:'intro',m};qHelp=false;
+  $('gym').dataset.mode=qMode;$('qTitle').textContent=m.t;$('qte').querySelector('.hud').style.display='';
+  $('scene').innerHTML=cfg.bg?SCENES[qMode]:'';
+  const c=game.char;
+  $('qFig').innerHTML=qMode==='corda'?`<div class="p1">${fighter(c,'rope')}</div>`:qMode==='saco'?`<div class="p1">${fighter(c)}</div><div class="p2">${fighter(c,'punch')}</div><div class="p3">${fighter(c,'punchL')}</div>`:`<div class="p1">${fighter(c,'rope')}</div>`;
+  $('qFig').style.transform='';$('qFig').className='qf';
+  if(qMode==='saco')$('bag').append($('ball'),$('pow'));
+  if(qMode==='corrida'){$('scene').innerHTML='';drawRun()}
+  if(qMode==='esquiva'){$('scene').innerHTML='';drawDodge()}
+  $('ball').hidden=true;Q.tg=null;drawZones();$('cur').style.bottom='0%';$('qTime').classList.remove('low');
+  $('qHit').textContent=0;$('qMiss').textContent=0;$('qSpd').textContent='1,0x';$('qCombo').textContent=0;
+  drawQMenu();
+}
+function qteBegin(){
+  const now=performance.now(),p={...pref()},d=QD[p.dif];
+  const sl=cfg.slow?1.25:1;
+  Q={state:'run',m:MG[qMode],p,ws:d[4],dur:p.time*1000,pen:0,t0:now,res:[],hit:0,miss:0,side:0,combo:0,best:0};
+  if(qMode==='saco'){Q.A0=d[1]*sl;Q.A=Q.A0;Q.next=now+600;Q.ball=null}
+  else if(qMode==='corrida')runBegin(now,d,sl);
+  else if(qMode==='esquiva')dodgeBegin(now,d,sl);
+  else{Q.sw0=d[2]*sl;Q.sw=Q.sw0;Q.h=d[5];Q.pos=0;Q.dir=1;Q.lt=now;Q.cool=6;Q.tg=[];newRep(now,700)}
+  $('qOv').hidden=true;$('qte').classList.remove('pre');
+  Q.raf=requestAnimationFrame(qLoop);
+}
+function qLoop(now){
+  if(!Q||Q.state!=='run')return;
+  const D=Q.dur,rest=D-(now-Q.t0)-Q.pen;
+  if(rest<=0)return qteEnd();
+  const s=Math.ceil(rest/1000);
+  setT($('qTime'),s+'s');$('qTime').classList.toggle('low',s<=5);
+  ({saco:sacoTick,corda:ropeTick,corrida:runTick,esquiva:dodgeTick})[qMode](now);
+  Q.raf=requestAnimationFrame(qLoop);
+}
+const re=(el,c)=>{el.classList.remove(c);requestAnimationFrame(()=>el.classList.add(c))};
+/* nota de um toque: dt = diferença em ms para o momento certo */
+function rate(dt){const r=RATE.find(x=>Math.abs(dt)<=x[0]*Q.ws);return r}
+function feedback(msg,sub,col){const fb=$('fb');fb.innerHTML=`${msg}<small>${sub}</small>`;fb.style.color=col;re(fb,'on')}
+function score(r,pen,msg,sub){
+  Q.res.push(r?r[2]:0);
+  if(r){Q.hit++;Q.combo++;Q.best=Math.max(Q.best,Q.combo)}else{Q.miss++;Q.combo=0}
+  $('qHit').textContent=Q.hit;$('qMiss').textContent=Q.miss;$('qCombo').textContent=Q.combo;
+  if(pen){Q.pen+=pen*1000;sub+=` · -${pen}s`;re($('qTime'),'hurt')}
+  if(r)feedback(r[1],sub,r[3]);else feedback(msg,sub,'var(--bad)');
+  sfx(r?r[2]:0);
+}
+const subOf=dt=>Math.abs(dt)<=RATE[0][0]*Q.ws?'No tempo exato':dt<0?'Um pouco cedo':'Um pouco atrasado';
+const earlyPen=dt=>-dt<=500?1:2;
+
+/* ----- saco de pancada ----- */
+function sacoTick(now){
+  if(!Q.ball&&now>=Q.next)spawn(now);
+  const b=Q.ball;
+  if(b){
+    const p=(now-b.s)/b.A,W=WIN*Q.ws;
+    $('aim').style.transform=`scale(${p<1?1+2.2*(1-p):Math.max(.55,1-.45*(now-b.T)/W)})`;
+    $('aim').style.opacity=p<1?1:.6;
+    if(now>b.T+W)sacoJudge(null,now);
+  }
+}
+function spawn(now){
+  const m=Q.m,x=m.zx[0]+Math.random()*m.zx[1],y=m.zy[0]+Math.random()*m.zy[1];
+  const ball=$('ball');ball.style.left=x+'%';ball.style.top=y+'%';ball.hidden=false;
+  Q.ball={s:now,A:Q.A,T:now+Q.A,x,y};
+}
+function sacoJudge(t,now){
+  const b=Q.ball;if(!b)return;
+  Q.ball=null;$('ball').hidden=true;Q.next=now+420;
+  let r=null,pen=0,msg='Errou!',sub;
+  if(t===null){sub='Não tocou';pen=3}
+  else{const dt=t-b.T;
+    if(dt<-WIN*Q.ws){pen=earlyPen(dt);sub=pen===1?'Um pouco cedo demais':'Muito cedo'}
+    else{r=rate(dt);sub=subOf(dt)}}
+  if(r&&r[2]>=85){Q.A=Math.max(Q.A*.94,Q.A0*.6,330*(cfg.slow?1.25:1));$('qSpd').textContent=x1(Q.A0/Q.A)}
+  score(r,pen,msg,sub);
+  if(t!==null)punch();
+  if(r){swing(r[2]);const pw=$('pow');pw.style.left=b.x+'%';pw.style.top=b.y+'%';if(cfg.fx)re(pw,'on')}
+}
+let pT,swR;
+function punch(){
+  const f=$('qFig'),c=Q.side++%2?'punchL':'punch';
+  f.classList.remove('punch','punchL');f.classList.add(c);
+  clearTimeout(pT);pT=Timers.set('qte',()=>f.classList.remove('punch','punchL'),200);
+}
+function swing(q){
+  const A=5+9*q/100,t0=performance.now(),el=$('bagSvg');cancelAnimationFrame(swR);
+  const step=now=>{const t=(now-t0)/1000;
+    if(t>1.8){el.style.transform='';return}
+    el.style.transform=`rotate(${-A*Math.exp(-t*2.6)*Math.sin(t*10)}deg)`;swR=requestAnimationFrame(step)};
+  swR=requestAnimationFrame(step);
+}
+
+/* ----- pular corda (barra de tempo) -----
+   Uma linha sobe e desce na barra quadriculada (pos 0 = embaixo, 1 = em cima).
+   Cada pulo tem uma parte verde. A corda dá uma volta e chega aos pés
+   no instante em que a linha passa pelo meio do verde. */
+/* ângulo da corda: 0 = nos pés (frente), π = em cima. A volta continua de onde estava a cada pulo novo */
+function ropeAng(now){const t=Q.tg&&Q.tg[0];if(!t)return 0;const ph=Math.min(1,Math.max(0,(now-Q.rs)/Math.max(1,t.T-Q.rs)));const a0=Q.ra0||0;return a0+(2*Math.PI*(a0>=Math.PI?2:1)-a0)*ph}
+function setRope(cy,front){const r=$('rope');if(!r)return;r.setAttribute('d',`M62 186Q100 ${cy} 138 186`);r.style.opacity=front?1:.35}
+/* quanto a linha anda (em barras) até passar por c, e em que direção ela estará */
+function reach(c,pos,dir,minD){
+  let d,arr;
+  if(dir>0){if(c>=pos){d=c-pos;arr=1}else{d=(1-pos)+(1-c);arr=-1}}
+  else{if(c<=pos){d=pos-c;arr=-1}else{d=pos+c;arr=1}}
+  while(d<minD){d+=arr>0?2*(1-c):2*c;arr=-arr}
+  return{d,dir:arr};
+}
+function drawZones(){
+  [0,1].forEach(i=>{const el=$('gz'+i),t=Q&&Q.tg&&Q.tg[i];el.hidden=!t;if(t){el.style.bottom=(t.c-Q.h)*100+'%';el.style.height=Q.h*200+'%'}});
+  $('rbTag').hidden=!(Q&&Q.tg&&Q.tg.length>1);
+}
+function newRep(now,gap){
+  const h=Q.h,minD=gap/Q.sw;
+  /* trecho que a linha percorre durante o intervalo: o verde não pode nascer ali */
+  let p=Q.pos,dr=Q.dir,left=minD,lo=p,hi=p;
+  while(left>0){const room=dr>0?1-p:p,m=Math.min(room,left);p+=dr*m;left-=m;lo=Math.min(lo,p);hi=Math.max(hi,p);if(left>0)dr=-dr}
+  let c=.5;
+  for(let i=0;i<40;i++){c=h+.04+Math.random()*(1-2*h-.08);if(c+h<lo-.02||c-h>hi+.02)break}
+  const r=reach(c,Q.pos,Q.dir,minD);
+  Q.tg=[{c,T:now+r.d*Q.sw}];
+  if(Q.p.dif===0&&Q.cool<=0&&Q.combo>=5&&Math.random()<.2){
+    const off=2*h+.1+Math.random()*.15;let c2=c+r.dir*off;
+    if(c2<h+.03||c2>1-h-.03)c2=c-r.dir*off;
+    if(c2>=h+.03&&c2<=1-h-.03){Q.tg.push({c:c2,dbl:1});Q.cool=7}
+  }else Q.cool--;
+  Q.ra0=Q.raNow||0;Q.rs=now;Q.inside=false;drawZones();
+}
+/* Atraso entre o que a pessoa vê e o toque chegar (tela + toque): o toque é julgado
+   pela posição da linha um pouco antes, que é o que ela estava vendo. */
+const LAT=70,GRACE=130;
+function advance(now){
+  const dt=Math.max(0,now-(Q.lt||now));Q.lt=Math.max(Q.lt||now,now);
+  Q.pos+=Q.dir*dt/Q.sw;
+  while(Q.pos>1||Q.pos<0){if(Q.pos>1){Q.pos=2-Q.pos;Q.dir=-1}else{Q.pos=-Q.pos;Q.dir=1}}
+  (Q.hist||(Q.hist=[])).push([Q.lt,Q.pos,Q.dir]);if(Q.hist.length>40)Q.hist.shift();
+}
+function posAt(t){
+  const H=Q.hist;if(!H||!H.length)return[Q.pos,Q.dir];
+  for(let i=H.length-1;i>0;i--){const a=H[i-1],b=H[i];
+    if(t>=a[0]){if(a[2]!==b[2])return t-a[0]<b[0]-t?[a[1],a[2]]:[b[1],b[2]];const k=(t-a[0])/Math.max(1,b[0]-a[0]);return[a[1]+(b[1]-a[1])*k,b[2]]}}
+  return[H[0][1],H[0][2]];
+}
+function ropeTick(now){
+  advance(now);
+  $('cur').style.bottom=Q.pos*100+'%';
+  if(Q.js){const t=(now-Q.js)/Q.jd;$('qFig').style.transform=t<1?`translateY(${-Math.sin(Math.PI*t)*12}%)`:'';if(t>=1)Q.js=0}
+  if(Q.trip){setRope(268,true);if(now>=Q.trip){Q.trip=0;$('qFig').style.transform='';newRep(now,450)}return}
+  const t=Q.tg[0];if(!t)return;
+  /* só conta como "não pulou" um pouco depois da linha sair do verde (dá tempo do toque chegar) */
+  if(Math.abs(Q.pos-t.c)<=Q.h){Q.inside=true;Q.outAt=0}
+  else if(Q.inside){if(!Q.outAt)Q.outAt=now;else if(now-Q.outAt>GRACE){ropeJudge(now);return}}
+  const ang=ropeAng(now),m=((ang%(2*Math.PI))+2*Math.PI)%(2*Math.PI);Q.raNow=m;
+  setRope(58+260*Math.cos(ang),m>=Math.PI||m<.02);
+}
+function ropeTap(now){
+  if(Q.trip||!Q.tg||!Q.tg[0])return;
+  advance(performance.now());
+  const t=Q.tg[0],[pj,dj]=posAt(now-LAT),dist=Math.abs(pj-t.c),f=dist/Q.h;
+  Q.js=performance.now();Q.jd=Math.min(380,Q.sw*.45);
+  /* a borda do verde tem uma pequena folga invisível (até 25% a mais) que vale "Dá para melhorar" */
+  if(f>1.25){const pen=dist-Q.h<=.12?1:2;score(null,pen,'Errou!',pen===1?'Quase no verde':'Fora do verde');trip(performance.now());return}
+  const r=RATE[f<=.22?0:f<=.45?1:f<=.7?2:f<=1?3:4];
+  if(r[2]>=85){Q.sw=Math.max(Q.sw*.96,Q.sw0*.65);$('qSpd').textContent=x1(Q.sw0/Q.sw)}
+  score(r,0,'',f<=.22?'No meio do verde':(pj-t.c)*dj<0?'Um pouco cedo':'Um pouco atrasado');
+  now=performance.now();Q.outAt=0;
+  Q.tg.shift();
+  if(Q.tg.length){const n=Q.tg[0],rr=reach(n.c,Q.pos,Q.dir,120/Q.sw);n.T=now+rr.d*Q.sw;Q.ra0=Q.raNow||0;Q.rs=now;Q.inside=false;drawZones()}
+  else newRep(now,300);
+}
+function ropeJudge(now){score(null,3,'Errou!','Não pulou');trip(now)}
+function trip(now){Q.trip=now+850;Q.raNow=0;Q.js=0;Q.tg=[];drawZones();$('qFig').style.transform='rotate(-6deg)'}
+const vol=()=>(cfg.vol??80)/100;
+function sfx(q){
+  if(cfg.vib){try{navigator.vibrate&&navigator.vibrate(q?25:[10,40,10])}catch(e){}}
+  if(!cfg.som||!vol())return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,o=actx.createOscillator(),V=vol(),v=actx.createGain();
+    if(q){o.type='sine';const f0=qMode==='corda'?420:150;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.3,t+.14);v.gain.setValueAtTime((qMode==='corda'?.12:.35)*V,t)}
+    else{o.type='triangle';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(120,t+.14);v.gain.setValueAtTime(.08*V,t)}
+    v.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(v).connect(actx.destination);o.start();o.stop(t+.17);
+    if(q===100){const o2=actx.createOscillator(),v2=actx.createGain();o2.frequency.value=1320;v2.gain.setValueAtTime(.05*V,t);v2.gain.exponentialRampToValueAtTime(.001,t+.25);o2.connect(v2).connect(actx.destination);o2.start(t);o2.stop(t+.26)}
+  }catch(e){}
+}
+/* ===== Corrida na esteira contra um rival (Resistência) =====
+   Passadas: toques alternando os lados da tela. A velocidade vem da cadência.
+   Fôlego cai acima do ritmo confortável (que cresce com a Resistência); água recupera.
+   A esteira pede comandos: TIRO, DESACELERA e SUBIDA (passadas longas, ritmo lento). */
+const KM_K=8; /* a distância anda 8x mais rápido que na vida real, para a corrida caber em menos de 1 minuto */
+const RIVALS=[{n:'Treinador',look:COACH_LOOK()},{n:'Carla',aluna:1},{n:'Bia',aluna:1},{n:'Júlia',aluna:1}];
+function COACH_LOOK(){return{skin:3,hair:0,hairC:0,beard:3,eyes:0,shorts:2,gloves:0,shirt:'#1f1f22'}}
+const EVT={tiro:{t:'TIRO!',s:'Acelere ao máximo',col:'var(--bad)'},desacelera:{t:'DESACELERA',s:'Diminua o ritmo e recupere',col:'var(--info)'},subida:{t:'SUBIDA',s:'Passadas longas: siga o compasso',col:'#ffc93c'}};
+const vComf=()=>9+game.stats.res*.12;
+const kmF=v=>v.toFixed(2).replace('.',',');
+function rcv(){const c=$('runCv');if(!c)return null;const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w,h}}
+function rrc(x,a,b,w,h,r,fill,st){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);if(fill){x.fillStyle=fill;x.fill()}if(st!==0)x.stroke()}
+/* corredor de perfil (para a direita), no mesmo traço do lutador. u = altura de referência em px; pés no ponto (0,0) */
+function sideRunner(x,u,ph,look,tired){
+  const P=runPose(ph,tired),low=Math.max(P.legF[1][1],P.legB[1][1])+12,k=u*1.15/240;
+  x.save();x.scale(k,k);x.translate(-100,-low);opsCanvas(x,sideOps(look,P));x.restore();
+}
+function treadmill(x,X,Y,L,off,inc,label,me){
+  x.save();x.translate(X,Y);x.rotate(-inc);
+  x.lineWidth=2;x.strokeStyle='#2a0507';
+  rrc(x,0,-L*.03,L,L*.07,L*.03,'#26262b');
+  x.save();x.beginPath();x.rect(L*.03,-L*.03,L*.9,L*.035);x.clip();x.fillStyle='#111';x.fillRect(L*.03,-L*.03,L*.9,L*.035);
+  x.fillStyle='#3a3a40';for(let i=-1;i<14;i++){const px=L*.03+((i*L*.08-off)%(L*.9)+L*.9)%(L*.9);x.fillRect(px,-L*.03,L*.02,L*.035)}x.restore();
+  x.strokeStyle='#1d1d22';x.lineWidth=L*.025;x.beginPath();x.moveTo(L*.92,-L*.01);x.lineTo(L*.86,-L*.55);x.stroke();
+  x.lineWidth=2;x.strokeStyle='#2a0507';rrc(x,L*.74,-L*.66,L*.26,L*.12,L*.02,'#1f1f22');
+  x.fillStyle=me?'#7ee787':'#8ecbff';x.font=`400 ${Math.round(L*.045)}px "Russo One",Impact,sans-serif`;x.textAlign='center';x.fillText(label,L*.87,-L*.585);
+  x.strokeStyle='#1d1d22';x.lineWidth=L*.014;x.beginPath();x.moveTo(L*.6,-L*.33);x.lineTo(L*.84,-L*.38);x.stroke();
+  x.restore();
+}
+function drawTread(now){
+  const R=rcv();if(!R)return;const x=R.x,W=R.w,H=R.h;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d0910');g.addColorStop(.7,'#5a0e16');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#6e2a33';x.fillRect(W*.05,H*.08,W*.9,H*.36);x.strokeStyle='#2e0711';x.lineWidth=6;x.strokeRect(W*.05,H*.08,W*.9,H*.36);
+  x.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<5;i++){x.beginPath();x.moveTo(W*(.12+i*.2),H*.44);x.lineTo(W*(.2+i*.2),H*.08);x.lineTo(W*(.24+i*.2),H*.08);x.lineTo(W*(.16+i*.2),H*.44);x.fill()}
+  x.fillStyle='#2f0710';x.fillRect(0,H*.62,W,H*.38);x.fillStyle='#280610';x.fillRect(0,H*.62,W,4);
+  const T=Q.tm||{},L=Math.min(W*(W<H?.9:.62),H*1.05),u=Math.min(H*.36,L*.6);
+  const inc=T.evt&&T.evt.k==='subida'&&now<T.evt.end?.09:0;
+  /* esteira do rival (atrás) */
+  const L2=L*.74,X2=W>H?Math.max(6,W*.5-L*.58)+L*.75:W*.5-L2*.25,Y2=H*.62;
+  treadmill(x,X2,Y2,L2,(T.rbelt||0)*.74,inc,(T.rv||0).toFixed(1)+' km/h',0);
+  x.save();x.translate(X2+L2*.42,Y2-L2*.03-Math.sin(inc)*L2*.42);x.rotate(-inc);sideRunner(x,u*.74,T.rph||0,T.rlook||COACH_LOOK(),0);x.restore();
+  x.fillStyle='rgba(30,2,5,.75)';const nm=T.rname||'';x.font=`400 ${Math.max(12,Math.round(u*.11))}px "Russo One",Impact,sans-serif`;x.textAlign='center';
+  const tw=x.measureText(nm).width+16;x.beginPath();x.roundRect?x.roundRect(X2+L2*.42-tw/2,Y2-u*.74-L2*.1-u*.2,tw,u*.16,6):x.rect(X2+L2*.42-tw/2,Y2-u*.74-L2*.1-u*.2,tw,u*.16);x.fill();x.fillStyle='#8ecbff';x.fillText(nm,X2+L2*.42,Y2-u*.74-L2*.1-u*.08);
+  /* sua esteira (frente) */
+  const X1=Math.max(6,W*.5-L*.58),Y1=H*.9;
+  treadmill(x,X1,Y1,L,T.belt||0,inc,(T.v||0).toFixed(1)+' km/h',1);
+  x.save();x.translate(X1+L*.42,Y1-L*.03-Math.sin(inc)*L*.42);x.rotate(-inc);sideRunner(x,u,T.ph||0,{...game.char,shirt:null},now<(T.tired||0));x.restore();
+  /* garrafa de água no suporte */
+  if(T.water&&now<T.water.until){const bx=X1+L*.78,by=Y1-L*.4-Math.sin(inc)*L*.78;T.water.x=bx;T.water.y=by;
+    x.save();x.globalAlpha=.35+.25*Math.sin(now/90);x.fillStyle='#8ecbff';x.beginPath();x.arc(bx,by,L*.075,0,7);x.fill();x.restore();
+    x.lineWidth=2;x.strokeStyle='#2a0507';rrc(x,bx-L*.022,by-L*.05,L*.044,L*.1,L*.012,'#3b82f6');rrc(x,bx-L*.014,by-L*.068,L*.028,L*.022,3,'#e8e1d4')}
+  /* áreas de toque (estilo pular 10s do YouTube): o lado do próximo pé fica marcado; na subida, o lado pisca no compasso */
+  const nx=T.last==='L'?'R':'L',beat=inc?((Math.floor((now-T.evt.start)/T.beat)%2)?'R':'L'):'',on=inc&&((now-T.evt.start)%T.beat)<T.beat*.35;
+  const st=nx+(on?beat:'-');if(T.zs!==st){T.zs=st;['L','R'].forEach(k=>{const z=$('tz'+k);z.classList.toggle('nx',k===nx);z.classList.toggle('beat',on&&beat===k)})}
+}
+function tmHud(now){
+  const T=Q.tm,goal=T.goal;
+  setT($('tmGoal'),goal.km?`Meta: ${kmF(goal.km)} km`:`Meta: correr mais em ${goal.s}s`);
+  const ref=goal.km||Math.max(T.km,T.rkm,.05);
+  setW($('tmMe'),Math.min(100,T.km/ref*100));setW($('tmRiv'),Math.min(100,T.rkm/ref*100));
+  setT($('tmMeT'),kmF(T.km)+' km');setT($('tmRivT'),kmF(T.rkm)+' km');setT($('tmRivN'),T.rname);
+  setW($('tmSt'),T.st);$('tmSt').classList.toggle('low',T.st<25);
+  const e=T.evt&&now<T.evt.end?T.evt:null,G=$('tmGauge');
+  G.style.display=e&&e.k!=='subida'?'block':'none';
+  if(e&&e.k!=='subida'){const z=e.k==='tiro'?[vComf()+4,24]:[5,9];$('tmZone').style.left=z[0]/24*100+'%';$('tmZone').style.width=(z[1]-z[0])/24*100+'%';$('tmNeedle').style.left=Math.min(100,T.v/24*100)+'%'}
+}
+function drawRun(){
+  $('ctl').innerHTML='';$('qte').querySelector('.hud').style.display='none';
+  Q.tm={v:0,ph:0,rph:0,belt:0,rbelt:0,km:0,rkm:0,st:100,rname:'',rlook:COACH_LOOK(),goal:{km:1}};
+  requestAnimationFrame(()=>{if(Q&&Q.tm)drawTread(performance.now())});
+}
+function runBegin(now,d,sl){
+  const res=game.stats.res,r=RIVALS[Math.random()<.45?0:1+rnd(3)];
+  const goal=Math.random()<.55?{km:Math.round((0.8+res*.01)*(.9+Math.random()*.25)*20)/20}:{s:Math.round((28+res*.4)*(.9+Math.random()*.25)/5)*5};
+  const look=r.aluna?{skin:rnd(SK.length),hair:9,hairC:rnd(5),beard:0,eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:0,shirt:pal2[rnd(pal2.length)],aluna:1}:COACH_LOOK();
+  Q.tm={v:0,cad:0,last:null,lastT:0,steps:0,ph:0,rph:0,belt:0,rbelt:0,km:0,rkm:0,st:100,tired:0,
+    rname:r.aluna?r.n+' (aluna)':r.n,rlook:look,rbase:[10.5,12.5,14.5][Q.p.dif]*(.95+Math.random()*.1),rv:0,
+    goal,evt:null,nextEvt:now+4000,water:null,nextWater:now+7000+rnd(3000),evRes:[],waters:0,wrong:0,beat:1000/1.7,lt:now,done:null};
+  Q.dur=goal.s?goal.s*1000:120000;
+  $('tmVs').textContent=`Você x ${Q.tm.rname}`;['L','R'].forEach(k=>$('tz'+k).className='tz '+k.toLowerCase());
+}
+const pal2=['#e63946','#7c3aed','#0ea5b7','#f59e0b','#16a34a'];
+function runTick(now){
+  const T=Q.tm,dt=Math.min(.05,(now-T.lt)/1000);T.lt=now;
+  /* velocidade pela cadência */
+  if(now-T.lastT>700)T.cad*=Math.max(0,1-dt*2.2);
+  const e=T.evt&&now<T.evt.end?T.evt:null;
+  let tv=Math.min(24,T.cad>.3?2+T.cad*2.5:0);if(e&&e.k==='subida')tv*=.75;if(now<T.tired)tv=Math.min(tv,6);
+  T.v+=(tv-T.v)*Math.min(1,dt*4);
+  /* fôlego */
+  const vc=vComf();T.st=Math.max(0,Math.min(100,T.st+(T.v>vc?-(T.v-vc)*1.6:(vc-T.v)*1.1+2)*dt));
+  if(T.st<=0&&now>=T.tired){T.tired=now+3000;Q.miss++;Q.combo=0;feedback('Sem fôlego!','Diminua um pouco o ritmo','var(--bad)');sfx(0)}
+  /* rival */
+  let rt=T.rbase*(e?{tiro:1.3,desacelera:.62,subida:.8}[e.k]:1)*(1+Math.sin(now/1700)*.04);T.rv+=(rt-T.rv)*Math.min(1,dt*2);
+  T.km+=T.v/3600*dt*KM_K;T.rkm+=T.rv/3600*dt*KM_K;
+  T.belt+=T.v*dt*12;T.rbelt+=T.rv*dt*12;T.rph+=T.rv*dt*.55;
+  T.ph=T.steps*Math.PI+Math.min(1,(now-T.lastT)/Math.max(120,T.int||400))*Math.PI*(T.cad>.3?1:0);
+  /* comandos da esteira */
+  if(e){const inZone=e.k==='tiro'?T.v>=vc+4:e.k==='desacelera'?T.v>=5&&T.v<=9:T.cad>=1.3&&T.cad<=2.2&&T.v>2;if(inZone)e.inz+=dt;e.tot+=dt}
+  if(T.evt&&now>=T.evt.end&&!T.evt.scored){T.evt.scored=1;const f=T.evt.inz/Math.max(.1,T.evt.tot),r=f>=.9?RATE[0]:f>=.75?RATE[1]:f>=.55?RATE[2]:f>=.35?RATE[3]:f>=.15?RATE[4]:null;
+    T.evRes.push(r?r[2]:0);Q.res.push(r?r[2]:0);if(r){Q.hit++;Q.combo++;Q.best=Math.max(Q.best,Q.combo);feedback(r[1],`${EVT[T.evt.k].t.replace('!','')}: ${Math.round(f*100)}% no ritmo pedido`,r[3]);sfx(r[2])}else{Q.miss++;Q.combo=0;feedback('Não cumpriu',EVT[T.evt.k].t.replace('!',''),'#ff6b6b');sfx(0)}
+    $('tmEvt').style.display='none';T.nextEvt=now+3000+rnd(2500)}
+  if(!e&&(!T.evt||T.evt.scored)&&now>=T.nextEvt){const ks=Object.keys(EVT),k=ks[rnd(ks.length)],dur=k==='subida'?5000:4000;
+    T.evt={k,start:now,end:now+dur,inz:0,tot:0};const b=$('tmEvt');b.innerHTML=`${EVT[k].t}<small>${EVT[k].s}</small>`;b.style.color=EVT[k].col;b.style.display='block';re(b,'pop2x')}
+  /* água */
+  if(!T.water&&now>=T.nextWater&&T.st<92){T.water={until:now+1800}}
+  if(T.water&&now>=T.water.until){T.water=null;T.nextWater=now+8000+rnd(4000)}
+  /* fim da corrida */
+  const G=T.goal;
+  if(!T.done&&G.km&&(T.km>=G.km||T.rkm>=G.km)){T.done={win:T.km>=G.km&&T.km>=T.rkm};drawTread(now);tmHud(now);return qteEnd()}
+  if(!T.done&&!G.km&&now-Q.t0-Q.pen>=G.s*1000-30){T.done={win:T.km>T.rkm}}
+  if(G.km)$('qTime').textContent=Math.floor((now-Q.t0)/1000)+'s';
+  drawTread(now);tmHud(now);
+}
+/* efeito do toque: a área do lado acende (como pular 10s no YouTube) e sai uma onda no ponto tocado */
+function tapZone(side,res,pt){
+  if(res==='water')return;
+  const z=$('tz'+side),cls=res==='bad'?'bad':'tap';z.classList.remove('tap','bad');void 0;
+  requestAnimationFrame(()=>{z.classList.add(cls);clearTimeout(z._t);z._t=Timers.set('qte',()=>z.classList.remove(cls),260)});
+  if(cfg.fx){const w=$('runW'),r=document.createElement('i'),W=w.clientWidth,H=w.clientHeight;r.className='rip';
+    r.style.left=(pt?pt[0]:side==='L'?W*.16:W*.84)+'px';r.style.top=(pt?pt[1]:H*.6)+'px';w.append(r);Timers.set('qte',()=>r.remove(),460)}
+}
+function runStep(side,t){
+  const T=Q.tm;if(!T)return;
+  if(T.water&&Q._tap){const d=Math.hypot(Q._tap[0]-T.water.x,Q._tap[1]-T.water.y);if(d<70){T.st=Math.min(100,T.st+35);T.waters++;T.water=null;T.nextWater=performance.now()+8000+rnd(4000);feedback('Hidratou!','+35 de fôlego','#8ecbff');sfx(70);return 'water'}}
+  if(T.last===side){T.wrong++;Q.miss++;Q.combo=0;T.cad*=.8;feedback('Passo trocado!','Alterne esquerda e direita','var(--bad)');sfx(0);return 'bad'}
+  const iv=(t-T.lastT)/1000;if(T.lastT&&iv>.07&&iv<1.3){const c=1/iv;T.cad=T.cad?T.cad*.6+c*.4:c;T.int=iv*1000}
+  T.last=side;T.lastT=t;T.steps++;return 'ok';
+}
+function runResult(){
+  const T=Q.tm,win=T.done?T.done.win:T.km>T.rkm;
+  const ev=T.evRes.length?T.evRes.reduce((a,b)=>a+b,0)/T.evRes.length:60;
+  const race=win?100:Math.min(1,T.km/Math.max(.01,T.rkm))*70;
+  return{win,g:Math.min(10,ev*.055+race*.045),ev};
+}
+/* ===== Treino de esquiva em primeira pessoa (Defesa) ===== */
+const COACH={first:'',last:'',skin:3,hair:0,hairC:0,beard:3,eyes:0,shorts:2,gloves:0};
+const AT={L:{n:'Soco pela esquerda',ok:'dr',hint:'Esquive →',col:'#ff4d4d'},R:{n:'Soco pela direita',ok:'dl',hint:'← Esquive',col:'#ff4d4d'},
+  H:{n:'Gancho alto',ok:'duck',hint:'Abaixe ↓',col:'#ff4d4d'},B:{n:'Golpe azul',ok:'block',hint:'Defenda',col:'#3b82f6'}};
+function fpGlove(c){const s=SK[c.skin]||SK[0],g=CL[c.gloves]||CL[0];
+  return `<svg viewBox="0 0 100 130"><path d="M38 130L46 70H78L86 130Z" fill="${s}" stroke="#2a0507" stroke-width="4"/><rect x="38" y="62" width="46" height="20" rx="6" fill="#f4f4f4" stroke="#2a0507" stroke-width="4"/><circle cx="60" cy="40" r="36" fill="${g}" stroke="#2a0507" stroke-width="4"/><path d="M40 26Q56 14 74 24" fill="none" stroke="#fff" stroke-width="5" opacity=".4"/></svg>`}
+const RINGSIDE=`<rect width="2400" height="800" fill="#1a0306"/>
+  <defs><pattern id="tij2" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="120" height="60" fill="#4e0a10"/><path d="M0 0.5H120M0 30.5H120M60 0V30M0 30V60M120 30V60" stroke="#40080d" stroke-width="3"/></pattern></defs>
+  <rect width="2400" height="560" fill="url(#tij2)"/>
+  ${[500,1050,1600].map(x=>`<rect x="${x}" y="60" width="260" height="150" rx="6" fill="#7e2a2c"/><path d="M${x+130} 60V210M${x} 135H${x+260}" stroke="#40080d" stroke-width="8"/>`).join('')}
+  <polygon points="1080,0 1320,0 1520,560 880,560" fill="#fff" opacity=".05"/>
+  ${sil(420,560,1.2,'rosca')}${sil(1950,560,1.15,'guarda')}
+  <rect x="560" y="250" width="22" height="330" fill="#1d1d22"/><rect x="1818" y="250" width="22" height="330" fill="#1d1d22"/>
+  <rect x="554" y="246" width="34" height="56" rx="6" fill="#c81d25"/><rect x="1812" y="246" width="34" height="56" rx="6" fill="#1d4ed8"/>
+  ${[330,400,470].map((y,i)=>`<path d="M570 ${y}H1830" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="9" opacity=".7"/>`).join('')}
+  ${[[330,300],[400,380],[470,460]].map(([a,b],i)=>`<path d="M570 ${a}L120 ${b+160}M1830 ${a}L2280 ${b+160}" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="11" opacity=".7"/>`).join('')}
+  <polygon points="560,560 1840,560 2400,800 0,800" fill="#3b4a63"/><ellipse cx="1200" cy="690" rx="420" ry="70" fill="#46587a"/>`;
+function drawDodge(){
+  $('fpScene').innerHTML=cfg.bg?RINGSIDE:'<rect width="2400" height="800" fill="#1a0306"/>';
+  $('coach').innerHTML=`<div class="cg">${fighter(COACH)}</div><div class="cl">${fighter(COACH,'onlyR')}</div><div class="cr">${fighter(COACH,'onlyL')}</div>`;$('coach').style.transform='';$('coach').dataset.p='g';
+  $('atk').innerHTML='';$('atk').style.display='none';$('bang').style.display='none';
+  $('pgL').innerHTML=fpGlove(game.char);$('pgR').innerHTML=fpGlove(game.char);
+  $('fpV').style.transform='';$('fpW').classList.remove('blk');$('fpHint').style.display='none';
+  $('ctl').innerHTML=`<div class="cmid"><button data-act="duck" aria-label="Abaixar">Abaixar ↓</button><button data-act="block" aria-label="Defender">Defender</button></div>`;
+}
+addEventListener('resize',()=>{if(Q)Q.geo=null});
+function dodgeBegin(now,d,sl){Q.ew0=d[7]*sl;Q.ew=Q.ew0;Q.att=null;Q.next=now+1000;Q.mv=null}
+function newAttack(now){
+  const pool=['L','R','L','R','H','B'];let k=pool[rnd(pool.length)];
+  const feint=Q.p.dif===2&&Math.random()<.15;
+  if(!Q.geo){const w=$('fpW');Q.geo={FW:w.clientWidth,FH:w.clientHeight}}
+  const{FW,FH}=Q.geo,vr={width:FW*1.12,height:FH*1.12},ch=vr.height*.96,cr={height:ch,width:ch*200/262,top:vr.height*.34};cr.left=vr.width/2-cr.width/2;
+  /* lado 0 = braço do treinador à esquerda da tela; lado 1 = à direita */
+  const side=k==='R'?1:k==='L'||k==='H'?0:Math.random()<.5?0:1;
+  const X=u=>cr.left+cr.width*u/200,Y=v=>cr.top+cr.height*v/262;
+  const tgt={L:[38,44],R:[62,44],H:[47,33],B:[50,46]}[k];
+  const tx=FW*.06+FW*tgt[0]/100,ty=FH*.06+FH*tgt[1]/100;
+  const gx=X(side?124:76),gy=Y(106),out=side?1:-1;
+  Q.att={k,feint,side,s:now,T:now+Q.ew,done:0,res:null,vw:vr.width,vh:vr.height,
+    sx:X(side?134:66),sy:Y(98),gx,gy,px:gx+out*vr.width*(k==='H'?.14:.05),py:gy-vr.height*.03,tx,ty,
+    r0:cr.height*16/262,w0:cr.height*18/262};
+  const A=$('atk');A.setAttribute('viewBox',`0 0 ${vr.width} ${vr.height}`);
+  const sh='<polygon/><polygon/><circle/><circle/>',O='#2a0507';
+  A.innerHTML=`<g class="ao" fill="${O}" stroke="${O}" stroke-linejoin="round">${sh}</g><g class="af" fill="${SK[COACH.skin]}">${sh}</g><path class="aln" fill="none" stroke="${O}" opacity=".25" stroke-linecap="round"/><circle class="acf" fill="#f4f4f4" stroke="${O}"/><circle class="agl" fill="${CL[COACH.gloves]}" stroke="${O}"/><path class="ahl" fill="none" stroke="#fff" opacity=".45" stroke-linecap="round"/>`;
+  Q.atkEl={ao:[...A.querySelector('.ao').children],af:[...A.querySelector('.af').children],aog:A.querySelector('.ao'),ln:A.querySelector('.aln'),cf:A.querySelector('.acf'),gl:A.querySelector('.agl'),hl:A.querySelector('.ahl')};
+  A.style.display='block';
+  $('coach').dataset.p=side?'r':'l';
+  $('coach').style.transition='none';
+  const b=$('bang');b.style.left=tgt[0]+'%';b.style.top=tgt[1]+'%';b.style.color=AT[k].col;b.style.display='block';
+  if(Q.p.dif===0){$('fpHint').textContent=AT[k].hint;$('fpHint').style.display='block'}
+}
+/* desenha o braço (ombro, cotovelo, antebraço) e a luva do treinador indo até o rosto.
+   Quanto mais perto, maior a luva e mais o ombro se aproxima da câmera (vai para o canto), para o braço continuar aparecendo. */
+const ease={out:k=>1-(1-k)*(1-k),inq:k=>k*k*k*.35+k*k*.65,io:k=>k<.5?2*k*k:1-2*(1-k)*(1-k)};
+function drawPunch(a,now){
+  const t1=a.s+(a.T-a.s)*.5,L=(p,q,k)=>p+(q-p)*k;
+  let x,y,pe=0,end=false;
+  if(now<t1){const e=ease.out((now-a.s)/(t1-a.s));x=L(a.gx,a.px,e);y=L(a.gy,a.py,e)}
+  else if(a.feint){const k=ease.io(Math.min(1,(now-t1)/((a.T-t1)*.8)));pe=.18*Math.sin(k*Math.PI);x=L(a.px,a.gx,k);y=L(a.py,a.gy,k)-a.vh*.03*pe;end=k>=1}
+  else if(now<=a.T){const e=ease.inq((now-t1)/(a.T-t1));pe=e;
+    if(a.k==='H'){const cx=a.side?a.vw*.98:a.vw*.02,cy=a.ty+a.vh*.04,m=1-e;x=m*m*a.px+2*m*e*cx+e*e*a.tx;y=m*m*a.py+2*m*e*cy+e*e*a.ty}
+    else{x=L(a.px,a.tx,e);y=L(a.py,a.ty,e)}}
+  else{const u=(now-a.T)/340,dodged=a.res&&a.res!=='hit'&&a.res!=='block';
+    let ox=a.tx,oy=a.ty,op=1;
+    if(dodged){const dx=a.tx-a.px,dy=a.ty-a.py,n=Math.hypot(dx,dy)||1,o=ease.out(Math.min(1,u/.4))*a.vw*.25;ox+=dx/n*o;oy+=dy/n*o;op=1+.15*Math.min(1,u/.4)}
+    if(u<.3){x=ox;y=oy;pe=op}else{const k=ease.io(Math.min(1,(u-.3)/.7));x=L(ox,a.gx,k);y=L(oy,a.gy,k);pe=L(op,0,k);end=k>=1}}
+  const out=a.side?1:-1,rMax=Math.max(a.r0*1.5,Math.min(a.r0*4.4,Math.min(a.vw,a.vh)*.34)),r=a.r0+(rMax-a.r0)*Math.min(1.15,pe);
+  /* ombro: vem para perto da câmera junto com o soco */
+  const sx=a.sx+out*a.vw*.3*pe,sy=a.sy+a.vh*.1*pe;
+  const dx=x-sx,dy=y-sy,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+  let nx=-uy,ny=ux;if(nx*out<0){nx=-nx;ny=-ny}
+  const bend=(a.k==='H'?.3:.17)*(1-.55*Math.min(1,pe));
+  const ex=sx+dx*.45+nx*d*bend,ey=sy+dy*.45+ny*d*bend;
+  const fx=x-(x-ex)/(Math.hypot(x-ex,y-ey)||1)*r*.55,fy=y-(y-ey)/(Math.hypot(x-ex,y-ey)||1)*r*.55;
+  const w1=a.w0*(1+.8*pe),w2=a.w0*(.95+1.1*pe),w3=r*.62;
+  const quad=(p,q,wa,wb)=>{const vx=q[0]-p[0],vy=q[1]-p[1],n=Math.hypot(vx,vy)||1,px=-vy/n,py=vx/n;
+    return `${p[0]+px*wa/2},${p[1]+py*wa/2} ${q[0]+px*wb/2},${q[1]+py*wb/2} ${q[0]-px*wb/2},${q[1]-py*wb/2} ${p[0]-px*wa/2},${p[1]-py*wa/2}`};
+  const P1=quad([sx,sy],[ex,ey],w1,w2),P2=quad([ex,ey],[fx,fy],w2,w3),ow=Math.max(3,r*.05),E=Q.atkEl,f1=n=>n.toFixed(1);
+  if(E){
+    const set=(el,o)=>{for(const k in o)el.setAttribute(k,o[k])};
+    [E.ao,E.af].forEach(g=>{set(g[0],{points:P1});set(g[1],{points:P2});set(g[2],{cx:f1(ex),cy:f1(ey),r:f1(w2/2)});set(g[3],{cx:f1(sx),cy:f1(sy),r:f1(w1/2)})});
+    E.aog.setAttribute('stroke-width',f1(ow*2));
+    set(E.ln,{d:`M${f1(L(sx,ex,.35))} ${f1(L(sy,ey,.35))}Q${f1(ex+nx*w2*.1)} ${f1(ey+ny*w2*.1)} ${f1(L(ex,fx,.4))} ${f1(L(ey,fy,.4))}`,'stroke-width':f1(ow*.8)});
+    set(E.cf,{cx:f1(fx),cy:f1(fy),r:f1(w3*.62),'stroke-width':f1(ow)});
+    set(E.gl,{cx:f1(x),cy:f1(y),r:f1(r),'stroke-width':f1(ow)});
+    set(E.hl,{d:`M${f1(x-r*.5)} ${f1(y-r*.35)}Q${f1(x)} ${f1(y-r*.75)} ${f1(x+r*.5)} ${f1(y-r*.35)}`,'stroke-width':f1(Math.max(2,r*.1))});
+  }
+  $('coach').style.transform=`translateX(-50%) rotate(${out*(4+5*Math.min(1,pe))}deg) scale(${1+.07*Math.min(1,pe)})`;
+  return end;
+}
+function dodgeTick(now){
+  const a=Q.att;
+  if(!a){if(now>=Q.next)newAttack(now);return}
+  const W=WIN*Q.ws;
+  if(now>a.T+150)$('bang').style.display='none';
+  if(a.feint){if(drawPunch(a,now)){if(!a.done)feedback('Finta!','Boa leitura, não reagiu','#e8e1d4');endAttack(now)}return}
+  if(!a.done&&now>a.T-110+W+120){a.done=1;a.res='hit';score(null,3,'Levou o golpe!','Não reagiu a tempo');hitFx()}
+  if(drawPunch(a,now))endAttack(now);
+}
+function endAttack(now){Q.att=null;Q.atkEl=null;$('atk').style.display='none';$('bang').style.display='none';$('coach').style.transition='';$('coach').style.transform='';$('coach').dataset.p='g';$('fpHint').style.display='none';Q.next=now+(Q.p.dif===0?800:550)+rnd(300)}
+function hitFx(){re($('hitFx'),'on');re($('fpV'),'shake')}
+function moveView(kind){
+  const v=$('fpV'),w=$('fpW');clearTimeout(Q.mvT);
+  v.style.transform={dl:'translateX(9%) rotate(3deg)',dr:'translateX(-9%) rotate(-3deg)',duck:'translateY(-12%)',block:''}[kind]||'';
+  w.classList.toggle('blk',kind==='block');
+  Q.mvT=Timers.set('qte',()=>{v.style.transform='';w.classList.remove('blk')},420);
+}
+function dodgeAct(kind,t){
+  moveView(kind);
+  const a=Q.att;if(!a||a.done)return;
+  const W=WIN*Q.ws;
+  if(a.feint){if(t>a.s+(a.T-a.s)*.3){a.done=1;score(null,1,'Errou!','Era finta!')}return}
+  const dt=t-(a.T-110);
+  if(dt<-W*1.6)return; /* muito antes: ainda não conta */
+  a.done=1;a.res='hit';
+  if(dt<-W){const pen=earlyPen(dt);score(null,pen,'Errou!','Reagiu cedo demais');hitFx();return}
+  const ok=AT[a.k].ok;
+  if(kind!==ok){
+    if(kind==='block'){const r=rate(dt),rr=RATE[Math.max(3,RATE.indexOf(r))];a.res='block';score(rr,0,'','Defendeu (esquivar vale mais)');return}
+    score(null,2,'Errou!',a.k==='B'?'Golpe azul: só defendendo':kind==='duck'||ok==='duck'?(ok==='duck'?'Era para abaixar':'Era para o lado'):'Lado errado');hitFx();return;
+  }
+  a.res=kind;
+  const r=rate(dt);
+  if(r[2]>=85){Q.ew=Math.max(Q.ew*.96,Q.ew0*.65);$('qSpd').textContent=x1(Q.ew0/Q.ew)}
+  score(r,0,'',subOf(dt));
+}
+
+function qTap(ts){
+  if(!Q||Q.state!=='run')return;const n=ts||performance.now();
+  if(qMode==='corda')return ropeTap(n);
+  if(Q.ball)sacoJudge(n,n);
+}
+const evT=e=>{const t=e.timeStamp,n=performance.now();return t>0&&t<=n+5&&n-t<500?t:n};
+function act(kind,t){if(!Q||Q.state!=='run')return;dodgeAct(kind,t)}
+$('qte').addEventListener('pointerdown',e=>{
+  if(!Q||Q.state!=='run')return;
+  const ab=e.target.closest('[data-act]');
+  if(ab){e.preventDefault();ab.classList.add('on');Timers.set('qte',()=>ab.classList.remove('on'),150);return act(ab.dataset.act,evT(e))}
+  if(e.target.closest('button'))return;
+  if(qMode==='corrida'){e.preventDefault();const r=$('runCv').getBoundingClientRect(),sd=e.clientX<r.left+r.width/2?'L':'R';Q._tap=[e.clientX-r.left,e.clientY-r.top];const res=runStep(sd,evT(e));tapZone(sd,res,Q._tap);Q._tap=null;return}
+  if(qMode==='esquiva'){e.preventDefault();const r=$('fpW').getBoundingClientRect();return act(e.clientX<r.left+r.width/2?'dl':'dr',evT(e))}
+  if(qMode==='corda'){e.preventDefault();return qTap(evT(e))}
+  if(!Q.ball)return;
+  const r=$('ball').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  if(Math.hypot(dx,dy)<=r.width/2+24){e.preventDefault();qTap(evT(e))}
+});
+addEventListener('keydown',e=>{
+  if(scr!=='qte'||!Q||Q.state!=='run'||e.repeat)return;
+  const c=e.code,t=evT(e);
+  if(qMode==='corrida'){const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[c];if(k){e.preventDefault();tapZone(k,runStep(k,t))}else if(c==='KeyW'||c==='ArrowUp'||c==='Space'){e.preventDefault();const T=Q.tm;if(T&&T.water){Q._tap=[T.water.x,T.water.y];runStep('W',t);Q._tap=null}}return}
+  if(qMode==='esquiva'){const k={ArrowLeft:'dl',KeyA:'dl',ArrowRight:'dr',KeyD:'dr',ArrowDown:'duck',KeyS:'duck',Space:'block'}[c];if(k){e.preventDefault();act(k,t)}return}
+  if(c==='Space'||c==='Enter'){e.preventDefault();qTap(t)}
+});
+function qteEnd(){
+  cancelAnimationFrame(Q.raf);
+  Q.state='done';Q.ball=null;$('ball').hidden=true;if(Q.tg){Q.tg=[];drawZones()}
+  if(qMode==='corda'){setRope(ROPE_DOWN,true);$('qFig').style.transform=''}
+  if(qMode==='corrida'){$('tmEvt').style.display='none';$('tmGauge').style.display='none'}
+  if(qMode==='esquiva'){$('atk').style.display='none';$('fpV').style.transform='';$('fpHint').style.display='none';$('coach').style.transform=''}
+  $('qTime').textContent='0s';
+  const n=Q.res.length,base=n?Q.res.reduce((a,b)=>a+b,0)/n/10:0;
+  const RR=qMode==='corrida'?runResult():null;
+  const bonus=qMode==='corda'?Math.min(1,Math.max(0,(Q.best-10)*.1)):0,g=RR?RR.g:Math.min(10,base+bonus);
+  const gain=g<1?0:Math.max(1,Math.round(g/10*cap(RR?{...Q.p,time:30}:Q.p))),st=Q.m.s;
+  game.stats[st]+=gain;game.day++;persist();
+  const cnt=RR?[['Resultado',RR.win?'Venceu':'Perdeu'],['Meta',Q.tm.goal.km?kmF(Q.tm.goal.km)+' km':Q.tm.goal.s+'s'],['Sua distância',kmF(Q.tm.km)+' km'],[Q.tm.rname,kmF(Q.tm.rkm)+' km'],['Comandos cumpridos',Math.round(RR.ev)+'%'],['Águas',Q.tm.waters],['Passos trocados',Q.tm.wrong]]:RATE.map(r=>[r[1].replace('!',''),Q.res.filter(v=>v===r[2]).length]).concat([['Erros',Q.miss],['Melhor sequência',Q.best]]);
+  $('qOv').innerHTML=`<div class="card qm"><div class="qa"><span class="lbl">Nota do treino · ${RR?(RR.win?'Vitória':'Derrota'):Q.p.time+'s'} · ${QD[Q.p.dif][0]}</span><div class="grade">${nota(g)}</div>
+    ${bonus?`<span class="lbl">inclui bônus de sequência +${nota(bonus)}</span>`:''}
+    <div class="gain" style="color:${gain?'var(--acc)':'var(--soft)'}">${gain?`+${gain} ${ST[st]}`:`Sem ganho de ${ST[st]}`}</div>
+    <button class="btn main" id="qteDone">Continuar</button></div>
+    <div class="qb"><div class="rates">${cnt.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div></div>`;
+  $('qOv').hidden=false;
+}
+function qResume(){
+  if(!Q||Q.state!=='pause')return;const d=performance.now()-Q.pa;
+  Q.t0+=d;if(Q.next)Q.next+=d;if(Q.ball){Q.ball.s+=d;Q.ball.T+=d}
+  if(Q.tg){Q.lt+=d;Q.rs+=d;Q.tg.forEach(t=>{if(t.T)t.T+=d});if(Q.trip)Q.trip+=d;if(Q.js)Q.js+=d}
+  if(Q.tm&&qMode==='corrida'){const T=Q.tm;T.lt+=d;['lastT','tired','nextEvt','nextWater'].forEach(k=>{if(T[k])T[k]+=d});if(T.evt){T.evt.start+=d;T.evt.end+=d}if(T.water)T.water.until+=d}
+  if(qMode==='esquiva'&&Q.att){Q.att.s+=d;Q.att.T+=d}
+  Q.state='run';Q.raf=requestAnimationFrame(qLoop);
+}
+/* sai do treino: para o loop, cancela timers e devolve a tela ao estado inicial */
+function leaveQte(){
+  if(Q)cancelAnimationFrame(Q.raf);
+  Timers.clear('qte');cancelAnimationFrame(swR);
+  document.querySelectorAll('#runW .rip').forEach(r=>r.remove());
+  ['L','R'].forEach(k=>{const z=$('tz'+k);if(z)z.className='tz '+k.toLowerCase()});
+  const atk=$('atk');if(atk){atk.style.display='none';atk.innerHTML=''}
+  const bang=$('bang');if(bang)bang.style.display='none';
+  const v=$('fpV');if(v)v.style.transform='';
+  Q=null;
+}
+function qteLeave(){leaveQte();go('treino')}
+
+function drawVs(){
+  const n=game.next,o=n.opp,[dn,dc]=difficulty();
+  $('vsInfo').innerHTML=`
+    <div><span class="lbl">Dia e hora</span><b>${fmt(n.day)} · ${n.hour}</b></div>
+    <div><span class="lbl">Público</span><b>${n.crowd.toLocaleString('pt-BR')} pessoas</b></div>
+    <div><span class="lbl">Hype</span><div class="hype" aria-label="Hype ${n.hype} de 5">${[0,1,2,3,4].map(i=>`<i style="${i<n.hype?'background:'+HYPE[n.hype-1]:''}"></i>`).join('')}</div></div>
+    <div><span class="lbl">Dificuldade</span><b style="color:${dc}">${dn}</b></div>`;
+  $('vsRing').innerHTML=`
+    <div class="side"><div class="f">${fighter(game.char)}</div><b>${esc(full(game.char))}</b><span>Poder ${pow(game.stats)}</span></div>
+    <div class="x">X</div>
+    <div class="side"><div class="f mir">${fighter(o)}</div><b>${esc(full(o))}</b><span>Poder ${pow(o.stats)}</span></div>`;
+}
+
+/* ---------- luta automática ---------- */
+/* ===== MOTOR DA LUTA (início) =====
+   Só regras: não mexe na tela, não toca som e não usa o relógio do aparelho.
+   Quem usa o motor recebe os acontecimentos pela função emit(tipo, dados) e desenha/toca o que quiser.
+   O simulador de equilíbrio usa exatamente este mesmo bloco. */
+const Combat=(()=>{
+  const ATTACKS={
+    jab:  {name:'jab',   cost:8, windup:230,recover:260,damage:10,lunge:13},
+    cross:{name:'direto',cost:11,windup:330,recover:320,damage:17,lunge:15},
+    kick: {name:'chute', cost:13,windup:470,recover:420,damage:24,lunge:9}};
+  const DODGE_COST=12,BLOCK_COST=5,BLOCK_HIT_COST=3;
+  const ROUND_MS=60000,ROUNDS=3,KNOCKDOWN_MS=3200;
+  const BREAK_STAMINA=.35,BREAK_HEAL=.10,HIT_STAMINA=[1,3];
+  const STATS=['for','vel','res','tec','def'];
+  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  /* comparação entre dois atributos (12 evita divisão por números muito pequenos) */
+  const rel=(a,b,exp)=>((12+a)/(12+b))**exp;
+
+  /* ---------- fórmulas (funções puras: recebem números, devolvem números) ---------- */
+  const level=st=>STATS.reduce((sum,k)=>sum+st[k],0)/STATS.length;
+  /* vida: metade vem da Defesa e metade do nível geral; +12% para as lutas não acabarem cedo demais */
+  const maxHp=st=>Math.round(11.2*(90+st.def*.4+level(st)*.4));
+  const maxStamina=st=>Math.round(100+st.res*.5);
+  /* Resistência: cada ponto tira 1% do custo até 5 pontos; depois disso, 0,3% por ponto. Desconto máximo de 40%. */
+  const resDiscount=res=>Math.min(.4,(Math.min(res,5)+Math.max(0,res-5)*.3)/100);
+  const actionCost=(base,st)=>base*(1-resDiscount(st.res));
+  /* golpes: +4% de custo a cada 5 de Força até 40 pontos e +2% a cada 5 depois disso; -1,5% a cada 5 de Técnica (até -20%) */
+  const strengthCost=strength=>{const steps=Math.floor(strength/5);return Math.min(steps,8)*.04+Math.max(0,steps-8)*.02};
+  const attackCostMult=st=>(1+strengthCost(st.for))*(1-Math.min(.2,Math.floor(st.tec/5)*.015));
+  const attackCost=(kind,st)=>actionCost(ATTACKS[kind].cost,st)*attackCostMult(st);
+  /* recuperação por segundo: cresce com a Resistência, mas cada vez menos (9 com 0, ~9,4 com 5, ~10,1 com 40) */
+  const regenPerSec=st=>9+1.5*st.res/(st.res+15);
+  /* Velocidade mexe pouco no ritmo de ataque */
+  const attackDelay=(me,them,rng)=>(900+rng()*500)*clamp(rel(them.vel,me.vel,.3),.7,1.4);
+  const reactChance=(def,att)=>clamp(.3*rel(def.tec+def.vel,att.tec+att.vel,.7),.08,.6);
+  /* esquivar ou defender: quem é mais rápido que o nível da luta esquiva mais */
+  const dodgePreference=(st,fightLevel)=>clamp(st.vel/(st.vel+fightLevel),.2,.7);
+  /* chance da esquiva dar certo; Técnica deixa 0,6% mais certeira por ponto (até +25%) */
+  const dodgeSuccess=(def,att,staminaFrac)=>clamp(.55*rel(def.vel,att.vel,.8)*(.6+.4*staminaFrac)*(1+Math.min(.25,def.tec*.006)),.3,.85);
+  /* crítico: Técnica (até 8%) + Velocidade (+1% a cada 8 pontos) */
+  const critChance=(att,def)=>clamp(.03*rel(att.tec,def.tec,1),.01,.08)+Math.floor(att.vel/8)*.01;
+  const perfectBlockChance=def=>Math.min(.3,.04+def.tec*.006);
+  const blockReduction=(def,att)=>clamp(.7+.12*(def.def/(def.def+att.for)),.7,.82);
+  /* cansado: chance de cair cresce com o dano (10 → 22%, 15 → 50%, máx. 70%) */
+  const knockdownChance=damage=>clamp((damage-6)/18,0,.7);
+  /* ao fim da contagem: chance de nocaute de verdade */
+  const stayDownChance=(f,round)=>clamp(.12+.5*(1-f.hp/f.hpMax)+.07*(round-1)+.15*(1-f.st/(f.stMax*.2))+.12*(f.knockdowns-1),.06,.85);
+  /* dano antes da defesa: Força contra o nível da luta, Defesa reduz pouco, Velocidade e Técnica somam, cansaço pesa até 20% */
+  function rawDamage(att,def,kind,ctx,rng){
+    const minRoll=.85+Math.min(.12,Math.floor(att.vel/5)*.015);
+    let dmg=ATTACKS[kind].damage*clamp(rel(att.for,ctx.level,.7)*rel(ctx.level,def.def,.2),.4,2.5)*(minRoll+rng()*(1.15-minRoll));
+    dmg*=1+Math.min(.12,Math.floor(att.vel/5)*.015);
+    dmg*=(.8+.2*ctx.attackerPower)*(1+.2*(1-ctx.defenderStamina));
+    if(ctx.failedDodge)dmg*=1.1;
+    return dmg;
+  }
+
+  /* ---------- estado da luta ---------- */
+  function makeFighter(st,side){
+    const hpMax=maxHp(st),stMax=maxStamina(st);
+    return{s:st,side,hp:hpMax,hpMax,stMax,st:stMax,state:'idle',next:0,until:0,atk:null,react:null,pose:'idle',dmg:0,lungeUntil:0,hitUntil:0,knockdowns:0,stAcc:0};
+  }
+  function create(statsA,statsB,opts={}){
+    const rng=opts.rng||Math.random;
+    const S={p:makeFighter(statsA,1),e:makeFighter(statsB,-1),round:1,phase:'count',pt:5000,rt:ROUND_MS,T:0,rng,emit:opts.emit||(()=>{}),how:null,winner:null};
+    S.level=(level(statsA)+level(statsB))/2;
+    S.p.next=600+Math.floor(rng()*400);S.e.next=600+Math.floor(rng()*400);
+    return S;
+  }
+  const spend=(f,amount)=>{if(amount>0){f.st-=amount;f.stAcc-=amount}};
+
+  function chooseAttack(S,f){
+    const weights={jab:45,cross:35,kick:20*clamp(rel(f.s.tec,10,.5),.7,1.6)};
+    const ok=Object.keys(weights).filter(k=>attackCost(k,f.s)<=f.st);if(!ok.length)return null;
+    let r=S.rng()*ok.reduce((sum,k)=>sum+weights[k],0);
+    for(const k of ok){r-=weights[k];if(r<=0)return k}
+    return ok[0];
+  }
+  function startAttack(S,att,def){
+    const kind=chooseAttack(S,att);if(!kind){att.state='rec';return}
+    const a=ATTACKS[kind],cost=attackCost(kind,att.s);
+    spend(att,cost);att.state='atk';att.pose='idle';
+    att.atk={k:kind,impact:S.T+a.windup,end:S.T+a.windup+a.recover,hit:0,pw:att.st/att.stMax};
+    S.emit('attack',{f:att,kind,cost});
+    /* quem vai apanhar decide se defende ou esquiva quando vê o golpe vindo */
+    if(def.state!=='idle'&&def.state!=='rec')return;
+    let chance=reactChance(def.s,att.s);
+    if(def.st<def.stMax*.1)chance*=.3;
+    if(def.state==='rec')chance*=.6;
+    if(S.rng()>=chance)return;
+    const dodge=S.rng()<dodgePreference(def.s,S.level),cost2=actionCost(dodge?DODGE_COST:BLOCK_COST,def.s);
+    if(def.st<cost2)return;
+    spend(def,cost2);def.state='react';def.react=dodge?'dodge':'block';def.until=att.atk.impact+260;def.dodgeAt=att.atk.impact-110;
+    S.emit('react',{f:def,kind:def.react,cost:cost2});
+  }
+  function impact(S,att,def){
+    const kind=att.atk.k;
+    att.pose=kind==='jab'?'jab':kind==='cross'?'cross':'kick';att.lungeUntil=S.T+170;
+    if(def.state==='ko'||def.state==='kd')return;
+    let failedDodge=false;
+    if(def.react==='dodge'&&def.state==='react'){
+      if(S.rng()<dodgeSuccess(def.s,att.s,def.st/def.stMax)){
+        const whiff=Math.min(3,att.st);spend(att,whiff);S.emit('dodge',{f:def,attacker:att,whiff});return;
+      }
+      failedDodge=true;
+    }
+    let dmg=rawDamage(att.s,def.s,kind,{level:S.level,attackerPower:att.atk.pw,defenderStamina:def.st/def.stMax,failedDodge},S.rng);
+    const crit=S.rng()<critChance(att.s,def.s);
+    if(crit)dmg*=1.35;
+    dmg*=1+Math.min(.1,Math.floor(att.s.tec/5)*.012);
+    const blocked=def.react==='block'&&def.state==='react';
+    let perfect=false,staminaLoss=0;
+    if(blocked){
+      dmg*=1-blockReduction(def.s,att.s);
+      if(S.rng()<perfectBlockChance(def.s)){dmg*=.5;perfect=true}
+      staminaLoss=Math.min(def.st,actionCost(BLOCK_HIT_COST,def.s));spend(def,staminaLoss);def.pose='block';
+    }
+    dmg=Math.max(1,Math.round(dmg));
+    def.hp=Math.max(0,def.hp-dmg);att.dmg+=dmg;
+    if(!blocked){
+      /* todo golpe que entra cansa um pouco quem apanha (1 a 3); crítico tira mais 1 a 8 */
+      staminaLoss=Math.min(def.st,HIT_STAMINA[0]+S.rng()*(HIT_STAMINA[1]-HIT_STAMINA[0])+(crit?1+Math.floor(S.rng()*8):0));spend(def,staminaLoss);
+      def.hitUntil=S.T+180;
+      if(def.state!=='atk'){def.state='hurt';def.until=S.T+230;def.pose='idle'}
+    }
+    S.emit('hit',{f:def,attacker:att,dmg,crit,blocked,perfect,failedDodge,staminaLoss});
+    if(def.hp<=0)return knockout(S,def,att);
+    if(!blocked&&def.st<def.stMax*.2&&S.phase==='fight'&&S.rng()<knockdownChance(dmg))knockdown(S,def,att);
+  }
+  function knockdown(S,f,other){
+    f.state='kd';f.atk=null;f.react=null;f.pose='idle';f.kdStart=S.T;f.until=S.T+KNOCKDOWN_MS;f.knockdowns++;f.kdCount=0;
+    other.next=Math.max(other.next,f.until+700);
+    S.emit('knockdown',{f,attacker:other});
+  }
+  function knockdownTick(S,f,other){
+    const n=Math.min(8,1+Math.floor((S.T-f.kdStart)/KNOCKDOWN_MS*8));
+    if(f.kdCount!==n){f.kdCount=n;S.emit('kdcount',{f,n})}
+    if(S.T<f.until)return;
+    if(S.rng()<stayDownChance(f,S.round))return knockout(S,f,other);
+    f.state='rec';f.next=S.T+300;S.emit('getup',{f});
+  }
+  function knockout(S,loser,winner){
+    loser.state='ko';winner.state='idle';winner.atk=null;S.phase='end';S.pt=3200;S.how='ko';S.winner=winner;
+    S.emit('ko',{f:loser,winner});
+  }
+  function update(S,f,other,dt){
+    if(f.state==='ko')return;
+    if(f.state==='kd')return knockdownTick(S,f,other);
+    const mult=f.state==='rec'?3:f.state==='idle'?1:.3;
+    const gain=Math.max(0,Math.min(f.stMax-f.st,regenPerSec(f.s)*mult*dt/1000));f.st+=gain;f.stAcc+=gain;
+    if(f.state==='rec'){if(f.st>=f.stMax*.55){f.state='idle';f.next=S.T+300}return}
+    if(f.state==='atk'){
+      if(!f.atk.hit&&S.T>=f.atk.impact){f.atk.hit=1;impact(S,f,other);if(S.phase!=='fight')return}
+      if(f.atk&&S.T>=f.atk.end){f.state='idle';f.atk=null;f.pose='idle';f.next=S.T+attackDelay(f.s,other.s,S.rng)}
+      return;
+    }
+    if(f.state==='react'||f.state==='hurt'){if(S.T>=f.until){f.state='idle';f.react=null;f.pose='idle'}return}
+    if(f.st<f.stMax*.2){f.state='rec';return}
+    if(other.state==='kd'||other.state==='ko')return;
+    if(S.T>=f.next)startAttack(S,f,other);
+  }
+  function endRound(S){
+    for(const f of [S.p,S.e]){f.state='idle';f.atk=null;f.react=null;f.pose='idle';f.next=S.T+4500+Math.floor(S.rng()*500)}
+    if(S.round<ROUNDS){
+      S.phase='break';S.pt=4000;
+      for(const f of [S.p,S.e]){const g=Math.min(f.stMax-f.st,f.stMax*BREAK_STAMINA);f.st+=g;f.stAcc+=g;f.hp=Math.min(f.hpMax,f.hp+f.hpMax*BREAK_HEAL)}
+      S.emit('roundEnd',{round:S.round});
+    }else{
+      S.phase='end';S.pt=3200;S.how='dec';
+      S.winner=S.p.dmg!==S.e.dmg?(S.p.dmg>S.e.dmg?S.p:S.e):(S.p.hp/S.p.hpMax>=S.e.hp/S.e.hpMax?S.p:S.e);
+      S.emit('decision',{winner:S.winner});
+    }
+  }
+  /* avança a luta dt milissegundos (já multiplicados pela velocidade escolhida) */
+  function step(S,dt){
+    S.T+=dt;
+    if(S.phase==='count'){
+      S.pt-=dt;
+      if(S.pt>0)S.emit('count',{n:Math.ceil(S.pt/1000),round:S.round});
+      else{S.phase='fight';S.emit('fight',{round:S.round})}
+    }else if(S.phase==='fight'){
+      S.rt-=dt;update(S,S.p,S.e,dt);if(S.phase==='fight')update(S,S.e,S.p,dt);
+      if(S.phase==='fight'&&S.rt<=0)endRound(S);
+    }else if(S.phase==='break'){
+      S.pt-=dt;if(S.pt<=0){S.round++;S.rt=ROUND_MS;S.phase='count';S.pt=3000}
+    }else if(S.phase==='end'){
+      S.pt-=dt;if(S.pt<=0){S.phase='done';S.emit('finish',{winner:S.winner,how:S.how})}
+    }
+  }
+  return{ATTACKS,ROUNDS,ROUND_MS,KNOCKDOWN_MS,create,step,
+    formulas:{level,maxHp,maxStamina,resDiscount,actionCost,strengthCost,attackCostMult,attackCost,regenPerSec,attackDelay,reactChance,dodgePreference,dodgeSuccess,critChance,perfectBlockChance,blockReduction,knockdownChance,stayDownChance,rawDamage}};
+})();
+/* ===== MOTOR DA LUTA (fim) ===== */
+
+let F=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* plateia: tipo ch = comemora, cl = bate palmas, tk = conversa, w = só olha, ph = filma com o celular */
+function fan(x,y,s,k,c){
+  const P=(a,w)=>`<polyline points="${a.map(([u,v])=>`${x+u*s},${y+v*s}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w*s}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const head=(u,v)=>`<circle cx="${x+u*s}" cy="${y+v*s}" r="${16*s}" fill="${c}"/>`;
+  const body=P([[-8,0],[-10,42]],13)+P([[8,0],[10,42]],13)+P([[0,0],[0,-58]],34);
+  const arms={ch:P([[-12,-50],[-30,-80],[-24,-108]],11)+P([[12,-50],[30,-80],[24,-108]],11),
+    cl:P([[-12,-50],[-16,-30],[-2,-44]],11)+P([[12,-50],[16,-30],[2,-44]],11),
+    tk:P([[-12,-50],[-16,-12]],11)+P([[12,-50],[22,-30],[14,-40]],11),
+    w:P([[-12,-50],[-16,-10]],11)+P([[12,-50],[16,-10]],11),
+    ph:P([[-12,-50],[-16,-10]],11)+P([[12,-50],[26,-80],[20,-100]],11)+`<rect x="${x+12*s}" y="${y-118*s}" width="${14*s}" height="${22*s}" rx="${3*s}" fill="#cfe8ff" opacity=".8"/>`}[k];
+  const hx=k==='tk'?6:0;
+  return `<g class="cw ${k}" style="animation-delay:-${(Math.random()*.6).toFixed(2)}s">${body}${arms}${head(hx,-78)}</g>`;
+}
+/* A: quem comemora/bate palma vai para camadas que pulam inteiras (A.a e A.b, fora de compasso); o resto fica parado na cena */
+function crowdRow(y,s,gap,c,seed,A){
+  let h='',n=0;const kinds=['ch','ch','cl','w','w','tk','ph'];
+  for(let x=20+seed;x<2400;x+=gap*(0.85+Math.random()*.3)){const k=kinds[rnd(kinds.length)],f=fan(x,y,s,k,c);
+    if(A&&(k==='ch'||k==='cl'))A[n++%2?'b':'a']+=f;else h+=f}
+  return h;
+}
+function arenaScene(){
+  const CA={a:'',b:''},FA={a:'',b:''};
+  const back=`<rect width="2400" height="800" fill="#140205"/>
+  ${[...Array(40)].map((_,i)=>`<circle cx="${30+i*60}" cy="40" r="5" fill="#ffc93c" opacity="${.25+Math.random()*.4}"/>`).join('')}
+  <rect y="230" width="2400" height="40" fill="#1c0307"/><rect y="320" width="2400" height="40" fill="#22040a"/><rect y="420" width="2400" height="40" fill="#28050c"/>
+  ${crowdRow(270,.5,52,'#2a060c',0,CA)}${crowdRow(362,.62,62,'#33080f',20,CA)}${crowdRow(462,.76,74,'#3d0a12',8,CA)}`;
+  const ring=`<polygon points="1020,0 1180,0 1500,620 760,620" fill="#fff" opacity=".05"/><polygon points="1220,0 1380,0 1640,620 900,620" fill="#fff" opacity=".04"/>
+  <rect x="628" y="300" width="24" height="245" fill="#1d1d22"/><rect x="1748" y="300" width="24" height="245" fill="#1d1d22"/>
+  ${[432,462,492].map((y,i)=>`<path d="M640 ${y}H1760" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="5" opacity=".6"/>`).join('')}
+  <rect x="624" y="296" width="32" height="56" rx="6" fill="#1d4ed8"/><rect x="1744" y="296" width="32" height="56" rx="6" fill="#c81d25"/>
+  <polygon points="640,540 1760,540 2000,700 400,700" fill="#3b4a63"/>
+  <polygon points="400,700 640,540 640,556 412,712" fill="#2c3a50"/><polygon points="2000,700 1760,540 1760,556 1988,712" fill="#2c3a50"/>
+  ${[[520,432],[570,462],[620,492]].map(([a,b],i)=>`<path d="M401 ${a}L640 ${b}M1999 ${a}L1760 ${b}" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="6" opacity=".65"/>`).join('')}
+  <ellipse cx="1200" cy="618" rx="300" ry="52" fill="#46587a"/><ellipse cx="1200" cy="618" rx="300" ry="52" fill="none" stroke="#ffc93c" stroke-width="4" opacity=".35"/>
+  <polygon points="400,700 2000,700 2000,772 400,772" fill="#121216"/>
+  <text x="1200" y="752" text-anchor="middle" font-family="Russo One, Impact, sans-serif" font-size="44" fill="#ffc93c" opacity=".85">LUTADORES</text>
+  <rect y="772" width="2400" height="28" fill="#0c0103"/>`;
+  const fr=`<rect x="388" y="300" width="26" height="420" fill="#1d1d22"/><rect x="1986" y="300" width="26" height="420" fill="#1d1d22"/>
+  <rect x="384" y="296" width="34" height="60" rx="6" fill="#c81d25"/><rect x="1982" y="296" width="34" height="60" rx="6" fill="#1d4ed8"/>
+  ${[520,570,620].map((y,i)=>`<path d="M400 ${y}H2000" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="7" opacity=".7"/>`).join('')}
+  ${crowdRow(830,1.55,150,'#0a0102',0,FA)}`;
+  $('arBack').innerHTML=back;$('arRing').innerHTML=ring;$('arFront').innerHTML=fr;$('arCA').innerHTML=CA.a;$('arCB').innerHTML=CA.b;$('arFA').innerHTML=FA.a+FA.b;
+}
+const poses=c=>`<div class="pi">${fighter(c)}</div><div class="pj">${fighter(c,'punch')}</div><div class="pc">${fighter(c,'punchL')}</div><div class="pk">${fighter(c,'kick')}</div><div class="pbk">${fighter(c,'block')}</div>`;
+const validSpeed=v=>[1,2,4].includes(+v)?+v:1;
+function startArena(){
+  addSave('auto-ini');
+  arenaScene();
+  $('fP').innerHTML=poses(game.char);$('fE').innerHTML=poses(game.next.opp);
+  /* as regras ficam no motor; aqui só juntamos o que é da tela (elemento, nome, aparência) */
+  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight});
+  Object.assign(F,{last:performance.now(),speed:validSpeed(store.get('fspd',1))});
+  Object.assign(F.p,{c:game.char,el:$('fP'),name:full(game.char)});Object.assign(F.e,{c:game.next.opp,el:$('fE'),name:full(game.next.opp)});
+  ['fP','fE'].forEach(i=>{$(i).className='ff '+(i==='fP'?'pl':'en');$(i).style.transform=''});
+  $('nP').textContent=F.p.name;$('nE').textContent=F.e.name;$('aSpd').textContent=F.speed+'x';
+  $('aFx').innerHTML='';F.chatAt=performance.now()+1200;F.lastHit=0;F.bigHit=-9e9;F.cols=null;
+  ['P','E'].forEach(k=>{$('sn'+k).className='sn';$('tr'+k).style.transform='scaleX(1)'});SND.ambStart();
+  F.raf=requestAnimationFrame(aLoop);
+}
+const BOLT='<svg class="bolt" viewBox="0 0 12 16" aria-hidden="true"><path d="M7.5 0L0 9.2h4.8L3.6 16 12 6.4H6.9z"/></svg>';
+const dmgCls=d=>d>=30?'xl':d>=20?'lg':'';
+/* texto que sobe em cima do lutador. o.cls = tamanho extra, o.html = conteúdo com ícone, o.dy = mais para baixo */
+/* posição de cada lutador e da parte de cima (sem transformações), medida uma vez por luta e quando a tela muda */
+function arenaGeo(){
+  const g=el=>({left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight});
+  const ar=$('ar'),hud=document.querySelector('.ahud');
+  F.geo={p:g($('fP')),e:g($('fE')),hud:g(hud),W:ar.clientWidth,H:ar.clientHeight,crowd:null};
+}
+addEventListener('resize',()=>{if(F)F.geo=null});
+/* números em cima da cabeça: uma coluna por lutador. O novo entra embaixo e empurra os antigos para cima;
+   no máximo 6 por vez (o mais antigo some para o novo entrar) e cada um vai sumindo com o tempo */
+const POP_MAX=4,POP_LIFE=1300,G_u=()=>.046*F.geo.H;
+function pop(f,t,col,small,o){
+  o=o||{};if(cfg.nums==='none'||(o.k==='st'&&cfg.nums!=='all'))return;if(!F.geo)arenaGeo();const k=f===F.p?'p':'e',r=F.geo[k];F.cols=F.cols||{};
+  let c=F.cols[k];if(!c||!c.isConnected){c=document.createElement('div');c.className='pcol';$('aFx').append(c);F.cols[k]=c}
+  c.style.left=(r.left+r.width/2)+'px';c.style.top=(r.top+r.height*.05)+'px';
+  const el=document.createElement('span');el.className='pop'+(small?' s':'')+(o.cls?' '+o.cls:'');if(o.html)el.innerHTML=o.html;else el.textContent=t;el.style.color=col;
+  el._h=o.cls==='xl'?1.5:o.cls==='lg'?1.25:small?.85:1;c.append(el);
+  const live=[...c.children].filter(x=>!x._gone);
+  const drop=x=>{x._gone=1;x.classList.add('out');Timers.set('fight',()=>x.remove(),260)};
+  /* no celular deitado o espaço até o placar é menor: cabe o que der (mínimo 3) */
+  const uPx=clamp(G_u(),18,40),room=Math.max(3,(r.top+r.height*.05-F.geo.hud.bottom-6)/uPx);
+  const tot=()=>live.reduce((t,x)=>t+x._h,0);
+  while(live.length>POP_MAX||(live.length>1&&tot()>room))drop(live.shift());
+  let y=0;for(let n=live.length-1;n>=0;n--){live[n].style.setProperty('--y',y.toFixed(2));y+=live[n]._h}
+  Timers.set('fight',()=>{if(!el._gone)drop(el)},POP_LIFE);
+}
+/* sons por arquivo: cada evento toca sons/<nome>.mp3 se o arquivo existir (sem arquivo, fica em silêncio).
+   Para colocar um som novo é só adicionar o arquivo com o nome da lista abaixo. */
+const SOUND_FILES={
+  torcida_ambiente:'Murmúrio contínuo durante a luta (repete em loop)',
+  torcida_grito:'Grito da torcida (início da luta, crítico, queda, nocaute)',
+  torcida_uuuh:'"Uuuh" em golpe forte',
+  torcida_susto:'Susto quando alguém cai',
+  torcida_aplausos:'Aplausos (fim de round, levantou, nocaute)',
+  queda:'Corpo caindo na lona'
+};
+const SND={cache:{},amb:null,
+  ok(crowd){return cfg.som&&vol()>0&&(!crowd||(cfg.crowdSnd&&cfg.crowd!=='off'))},
+  a(){return actx=actx||new (window.AudioContext||window.webkitAudioContext)()},
+  /* carrega uma vez; se não existir, lembra e não tenta de novo */
+  load(n){if(n in this.cache)return this.cache[n];
+    return this.cache[n]=fetch(`sons/${n}.mp3`).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new Promise((ok,no)=>this.a().decodeAudioData(b,ok,no))).catch(()=>null)},
+  play(n,o={}){const crowd=n.startsWith('torcida');if(!this.ok(crowd))return;
+    this.load(n).then(buf=>{if(!buf||!this.ok(crowd))return;try{const a=this.a(),s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.loop=!!o.loop;g.gain.value=(o.v??1)*vol();
+      s.connect(g).connect(a.destination);s.start(a.currentTime+(o.delay||0));if(o.loop){this.ambStop();this.amb={s,g}}}catch(e){}})},
+  roar(p=1){this.play('torcida_grito',{v:Math.min(1,.7*p)})},
+  ooh(p=1){this.play('torcida_uuuh',{v:Math.min(1,.8*p)})},
+  gasp(){this.play('torcida_susto')},
+  clap(){this.play('torcida_aplausos',{v:.8})},
+  fall(){this.play('queda')},
+  ambStart(){if(!this.amb)this.play('torcida_ambiente',{loop:true,v:.35})},
+  ambStop(){const m=this.amb;if(!m)return;this.amb=null;try{const t=actx.currentTime;m.g.gain.setValueAtTime(m.g.gain.value,t);m.g.gain.linearRampToValueAtTime(0,t+.4);m.s.stop(t+.5)}catch(e){}}
+};
+document.addEventListener('visibilitychange',()=>{try{if(actx)document.hidden?actx.suspend():actx.resume()}catch(e){}});
+function fsnd(kind){
+  if(cfg.vib&&kind==='ko'){try{navigator.vibrate&&navigator.vibrate([40,60,80])}catch(e){}}
+  if(!cfg.som||!vol())return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,V=vol(),o=actx.createOscillator(),v=actx.createGain();
+    const c={hit:['sine',160,40,.3],crit:['sine',120,30,.4],block:['square',260,180,.05],miss:['triangle',500,300,.04],bell:['triangle',880,860,.12],ko:['sawtooth',90,40,.15]}[kind];
+    o.type=c[0];o.frequency.setValueAtTime(c[1],t);o.frequency.exponentialRampToValueAtTime(c[2],t+(kind==='bell'?.8:.16));v.gain.setValueAtTime(c[3]*V,t);v.gain.exponentialRampToValueAtTime(.001,t+(kind==='bell'?.9:.2));
+    o.connect(v).connect(actx.destination);o.start();o.stop(t+1)}catch(e){}
+}
+/* estamina: cada ganho ou gasto entra num saldo; a cada 1 segundo o saldo aparece ao lado da barra (e na coluna, se "Tudo") */
+function stFlush(f,k,now){
+  if(now-(f.stAt||0)<1000)return;f.stAt=now;const v=Math.round(f.stAcc||0);f.stAcc=0;if(!v)return;
+  const el=$('sn'+k),txt=(v>0?'+':'')+v+BOLT,col=v>0?'var(--stg)':'var(--stl)';
+  el.innerHTML=txt;el.style.color=col;el.classList.remove('on');requestAnimationFrame(()=>el.classList.add('on'));
+  if(v>0){const b=$('st'+k);b.style.filter='brightness(1.6)';Timers.set('fight',()=>b.style.filter='',350)}
+  pop(f,'',col,1,{html:txt,k:'st'});
+}
+/* a parte visual da luta: reage a cada acontecimento que o motor avisa */
+const roarFx=()=>{$('ar').classList.add('roar');clearTimeout(F.roarT);F.roarT=Timers.set('fight',()=>$('ar').classList.remove('roar'),900)};
+function onFight(type,d){
+  const cnt=$('aCount');
+  switch(type){
+    case 'count':
+      if(cnt.dataset.n!==String(d.n)){cnt.dataset.n=d.n;cnt.className='count';cnt.innerHTML=`${d.n}<small>${d.round===1?'A luta vai começar':'Round '+d.round}</small>`}
+      break;
+    case 'fight':cnt.dataset.n='';cnt.innerHTML='LUTE!';re(cnt,'go');fsnd('bell');SND.roar(.8);break;
+    case 'dodge':pop(d.f,'Esquivou!','var(--info)',1);fsnd('miss');F.lastDodge=performance.now();break;
+    case 'hit':{
+      const {f,dmg,crit,blocked,perfect,failedDodge}=d;
+      if(blocked){pop(f,'','#e8e1d4',1,{cls:dmgCls(dmg),html:`<small>${perfect?'Defesa perfeita!':'Defendeu'}</small> -${dmg}`});fsnd('block');break}
+      if(crit){SND.roar(.9);SND.ooh(1)}else if(dmg>=25)SND.ooh(.8);
+      pop(f,'',crit?'var(--crit)':'var(--dmg)',0,{cls:dmgCls(dmg),html:`${failedDodge?'<small>Esquiva falhou!</small> ':crit?'<small>Crítico!</small> ':''}-${dmg}`});fsnd(crit?'crit':'hit');
+      F.lastHit=F.T;if(crit||dmg>=20)F.bigHit=performance.now();
+      if(crit||dmg>=25)roarFx();
+      break}
+    case 'knockdown':pop(d.f,'Caiu!','var(--crit)',0,{cls:'lg'});fsnd('crit');SND.fall();SND.gasp();Timers.set('fight',()=>SND.roar(1),350);roarFx();F.bigHit=performance.now();break;
+    case 'kdcount':cnt.className='count msg';cnt.innerHTML=`CAIU!<small>${esc(d.f.name)} · contagem ${d.n}</small>`;break;
+    case 'getup':cnt.className='count';cnt.innerHTML='';pop(d.f,'Levantou!','var(--goodl)',0);SND.clap();break;
+    case 'ko':d.f.el.classList.add('ko');$('ar').classList.add('roar');fsnd('ko');fsnd('bell');SND.fall();SND.roar(1.3);Timers.set('fight',()=>SND.clap(),400);
+      cnt.className='count msg';cnt.innerHTML='NOCAUTE!';break;
+    case 'roundEnd':fsnd('bell');SND.clap();cnt.className='count msg';cnt.innerHTML=`FIM DO ROUND ${d.round}<small>Dano: ${F.p.dmg} x ${F.e.dmg}</small>`;break;
+    case 'decision':fsnd('bell');SND.clap();cnt.className='count msg';cnt.innerHTML='FIM DA LUTA<small>Decisão dos juízes</small>';break;
+    case 'finish':finishFight();break;
+  }
+}
+function drawF(f){
+  let x=0,rot=0;
+  if(f.state==='ko'){rot=-88;x=-10}
+  else if(f.state==='kd'){rot=-80;x=-12}
+  else if(f.state==='rec'){x=-12}
+  else if(f.state==='hurt'){x=-7;rot=-4}
+  else if(f.state==='react'&&f.react==='dodge'&&F.T>=f.dodgeAt){x=-13;rot=-11}
+  else if(f.state==='atk'){x=F.T<f.atk.impact?-4:F.T<f.lungeUntil?Combat.ATTACKS[f.atk.k].lunge:0}
+  if(f.state==='react'&&f.react==='block')f.pose='block';
+  if(f.el.dataset.pose!==f.pose)f.el.dataset.pose=f.pose;
+  const tf=`translateX(${x*f.side}%) rotate(${rot*f.side}deg)${f.state==='rec'?' scaleY(.97)':''}`;if(f._tf!==tf){f._tf=tf;f.el.style.transform=tf}
+  f.el.classList.toggle('hit',F.T<f.hitUntil);
+}
+/* só mexe na tela quando o valor muda: evita refazer o layout 60 vezes por segundo */
+const setS=(el,v)=>{v=`scaleX(${Math.max(0,Math.min(1,v)).toFixed(2)})`;if(el.style.transform!==v)el.style.transform=v};
+const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v},setW=(el,v)=>{v=v.toFixed(1)+'%';if(el.style.width!==v)el.style.width=v};
+function hud(){
+  [['P',F.p],['E',F.e]].forEach(([k,f])=>{
+    const h=f.hp/f.hpMax*100;setS($('hp'+k),h/100);$('hp'+k).classList.toggle('low',h<30);
+    setS($('st'+k),f.st/f.stMax);
+    const nowH=performance.now(),dtH=Math.min(100,nowH-(f.hT||nowH));f.hT=nowH;
+    if(f.stG==null||f.st>=f.stG){f.stG=f.st;f.stHold=nowH}else if(nowH-f.stHold>300)f.stG=Math.max(f.st,f.stG-f.stMax*.6*dtH/1000);
+    setS($('tr'+k),f.stG/f.stMax);stFlush(f,k,nowH);
+    setT($('tg'+k),f.state==='ko'?'Nocaute':f.state==='kd'?'Caído!':f.state==='rec'?'Recuperando o fôlego':f.st<f.stMax*.2?'Cansado':`Vida ${Math.ceil(f.hp)}`);
+  });
+  setT($('aRound'),`Round ${F.round} de ${Combat.ROUNDS}`);
+  const s=Math.max(0,Math.ceil(F.rt/1000));setT($('aTime'),`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
+}
+function aLoop(now){
+  if(!F||scr!=='arena')return;
+  const dt=Math.min(100,now-F.last)*F.speed;F.last=now;
+  Combat.step(F,dt);
+  if(!F)return;/* a luta terminou e já foi para a tela de resultado */
+  drawF(F.p);drawF(F.e);hud();
+  if(now>=F.chatAt){chat(now);F.chatAt=now+2000+Math.random()*1800}
+  F.raf=requestAnimationFrame(aLoop);
+}
+/* comentários da plateia nos balões */
+const CH={
+  pre:['Vai começar!','Hoje tem nocaute!','Bora, bora!','Paguei caro nesse ingresso!','Quem você acha que ganha?','Tô arrepiado!','Esse aí tá confiante','Vai, {n}!','Tô torcendo por você, {n}!','Mostra pra ele, {n}!'],
+  pause:['Que round!','Toma uma água aí!','Próximo round vai ser melhor','Respira e volta!','Não desiste, {n}!','Isso tá só começando'],
+  big:['Uuuuh!','Que pancada!','Sentiu essa!','Nossa!','Essa doeu até em mim!','Que golpe!','Caiu? Caiu não!','Ai, ai, ai!'],
+  dodge:['Que esquiva!','Passou raspando!','Olha a cintura!','Nem encostou!'],
+  tired:['{n} tá sem fôlego!','Respira, respira!','Cansou, foi?','Aguenta, {n}!'],
+  low:['{n} tá quase caindo!','Vai cair, vai cair!','Segura, {n}!','Acabou pra você, {n}!'],
+  boring:['Que partida chata','Isso tá fácil demais','Não vim aqui para isso','Cadê a luta?','Quero meu dinheiro de volta','Tá muito desigual isso aí','Coitado do {w}...','Alguém para essa luta!'],
+  slow:['Acordem aí!','Bate logo!','Tão dançando ou lutando?','Zzz...','Menos conversa, mais soco!','Não vim aqui para isso'],
+  gen:['Derruba ele!','Vai, vai, vai!','Acaba com ele!','Guarda alta!','Mexe essa cintura!','Usa o jab!','Mira no queixo!','Chuta, chuta!','Que luta boa!','Não para não!','Pressiona!','Cuidado com o contra-ataque!','Isso que é luta!','Vamos logo, {n}!','Vai, {n}!','Eu apostei em você, {n}!','Levanta essa guarda, {n}!','{n}, você consegue!','Mostra quem manda, {n}!','{n} tá voando hoje!','Que isso, {n}!']
+};
+function chat(now){
+  if(!cfg.chat||cfg.crowd==='off')return;
+  if(F.phase==='end'||$('aFx').querySelectorAll('.bub').length>=3)return;
+  if(!F.geo)arenaGeo();const G=F.geo,arR=$('ar').getBoundingClientRect();
+  /* posições da plateia: medidas uma vez por luta (a plateia não sai do lugar) */
+  if(!G.crowd)G.crowd=[...$('ar').querySelectorAll('.scene:not(.front) .cw')].map(g=>{const r=g.getBoundingClientRect();return{g,x:r.left-arR.left+r.width/2,y:r.top-arR.top}}).filter(c=>c.y>G.H*.2&&c.x>40&&c.x<G.W-40);
+  const ppl=G.crowd.filter(c=>!c.g.dataset.on);
+  if(!ppl.length)return;
+  const pick=a=>a[rnd(a.length)];
+  const easy=pow(F.p.s)/pow(F.e.s),gap=Math.abs(F.p.hp/F.p.hpMax-F.e.hp/F.e.hpMax);
+  const weak=F.p.hp/F.p.hpMax<F.e.hp/F.e.hpMax?F.p:F.e,rec=[F.p,F.e].find(f=>f.state==='rec');
+  let list,who=Math.random()<.5?F.p:F.e;
+  if(F.phase==='count')list=F.round===1?CH.pre:CH.pause;
+  else if(F.phase==='break')list=CH.pause;
+  else if(now-F.bigHit<1800)list=CH.big;
+  else if(now-(F.lastDodge||-9e9)<1500)list=CH.dodge;
+  else if(weak.hp/weak.hpMax<.25&&Math.random()<.5){list=CH.low;who=weak}
+  else if(rec&&Math.random()<.5){list=CH.tired;who=rec}
+  else if((easy>1.6||easy<.62||gap>.45)&&Math.random()<.5)list=CH.boring;
+  else if(F.T-F.lastHit>4000)list=CH.slow;
+  else list=CH.gen;
+  const t=pick(list).replace('{n}',who.name).replace('{w}',weak.name);
+  const dur=6000,b=document.createElement('div');
+  b.className='bub';b.textContent=t;b.style.animation='none';b.style.left='-999px';b.style.top='0';$('aFx').append(b);
+  const bw=b.offsetWidth,bh=b.offsetHeight;
+  /* área proibida: em volta dos lutadores, a parte de cima (vida, relógio) e os outros balões */
+  const pad=(r,m)=>({l:r.left-m,r:r.right+m,t:r.top-m,b:r.bottom+m});
+  F.bubs=(F.bubs||[]).filter(x=>x.until>now);
+  /* em cima de cada lutador fica livre para os números de dano e estamina subirem */
+  const up=r=>({left:r.left-30,right:r.right+30,top:r.top-G.H*.34,bottom:r.bottom});
+  const block=[pad(up(G.p),18),pad(up(G.e),18),pad(G.hud,6),...F.bubs.map(x=>x.r)];
+  const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t;
+  for(let i=ppl.length-1;i>0;i--){const j=rnd(i+1);[ppl[i],ppl[j]]=[ppl[j],ppl[i]]}
+  let br=null;
+  const c=ppl.slice(0,30).find(c=>{const y=c.y-4;br={l:c.x-bw/2,r:c.x+bw/2,t:y-bh,b:y};
+    return br.l>4&&br.r<G.W-4&&!block.some(x=>hit(br,x))});
+  if(!c){b.remove();return}
+  b.style.left=c.x+'px';b.style.top=(c.y-4)+'px';
+  F.bubs.push({r:pad(br,8),until:now+dur});
+  b.style.animation='';b.style.animationDuration=dur+'ms';
+  c.g.dataset.on=1;Timers.set('fight',()=>{b.remove();delete c.g.dataset.on},dur);
+}
+/* sai da luta: para o loop, cancela timers e sons e limpa a arena */
+function leaveArena(){
+  if(F)cancelAnimationFrame(F.raf);
+  Timers.clear('fight');SND.ambStop();
+  $('aFx').innerHTML='';$('ar').classList.remove('roar');
+  const c=$('aCount');c.innerHTML='';c.className='count';c.dataset.n='';
+  F=null;
+}
+function finishFight(){
+  const win=F.winner===F.p,opp=game.next.opp,r=F.round;
+  const how=F.how==='ko'?`por nocaute no ${r}º round`:`por decisão dos juízes (${F.p.dmg} x ${F.e.dmg} de dano)`;
+  leaveArena();
+  game.last={win,opp:full(opp),oppLook:opp,how};
+  win?(game.w++,game.streak++):(game.l++,game.streak=0);
+  game.day=game.next.day+1;
+  schedule();persist();addSave('auto-fim');
+  go('result');
+}
+function drawResult(){
+  const r=game.last;if(!r)return go('hub');
+  $('resTitle').textContent=r.win?'VITÓRIA':'DERROTA';
+  $('resTitle').style.color=r.win?'var(--acc)':'var(--soft)';
+  $('resFig').innerHTML=fighter(game.char);
+  $('resHow').textContent=`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`;
+  $('resRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas · Jogo salvo automaticamente`;
+  $('resNext').textContent=`Próxima luta em ${left()} dias contra ${full(game.next.opp)}.`;
+}
+
+function drawCal(){
+  if(!calM){const t=dateOf(game.day);calM={y:t.y,m:t.m}}
+  const {y,m}=calM,s=monthStart(y,m),off=s%7,fd=game.next.day;
+  $('calTitle').textContent=`${MO[m]} · ano ${y+1}`;
+  $('calPrev').disabled=y===0&&m===0;
+  let h=['S','T','Q','Q','S','S','D'].map(w=>`<div class="wd">${w}</div>`).join('')+'<div></div>'.repeat(off);
+  for(let i=0;i<MD[m];i++){const d=s+i,c=['d'];if(d<game.day)c.push('past');if(d===game.day)c.push('today');if(d===fd)c.push('fight');
+    h+=`<div class="${c.join(' ')}">${i+1}${d===fd?'<small>LUTA</small>':d===game.day?'<small>HOJE</small>':''}</div>`}
+  $('calGrid').innerHTML=h;
+  $('calLeg').innerHTML=`<div><i style="box-shadow:inset 0 0 0 3px var(--acc)"></i>Hoje: ${fmt(game.day)}</div><div><i style="background:#e63946"></i>Luta: ${fmt(fd)} às ${game.next.hour}</div><div><i style="background:var(--dk)"></i>${left()>0?`Faltam ${left()} ${left()===1?'dia':'dias'}`:'A luta é hoje'} · vs ${esc(full(game.next.opp))}</div>`;
+}
+function calMove(k){let {y,m}=calM;m+=k;if(m<0){m=11;y--}if(m>11){m=0;y++}if(y<0)return;calM={y,m};drawCal()}
+
+function svCard(s,arch){
+  const g=s.game,dt=new Date(s.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  return `<div class="card sv"><div class="k"><b>${esc(full(g.char))}</b><span class="tag${s.kind==='manual'?' m':''}">${KIND[s.kind]||'Save'}</span></div>
+    <span>Salvo em ${dt}</span><span>No jogo: dia ${g.day+1} · ${fmt(g.day)}</span><span>Oponente: ${esc(full(g.next.opp))} (${fmt(g.next.day)})</span>
+    <nav><button ${arch?`data-delarch="${arch-1}"`:`data-delsave="${s.id}"`}>Apagar</button><button class="ld" ${arch?`data-loadarch="${arch-1}"`:`data-load="${s.id}"`}>Carregar</button></nav></div>`;
+}
+function drawSaves(){
+  const fromMenu=savesFrom==='menu';
+  $('saveNow').hidden=fromMenu;$('saveNow').disabled=!game;
+  const cur=fromMenu?saves.slice(0,1):saves;
+  $('saveList').innerHTML=(fromMenu?'<h3 class="sec" style="margin-top:0">Carreira atual · último save</h3>':'')
+    +(cur.length?cur.map(s=>svCard(s)).join(''):'<p class="empty">Nenhum save da carreira atual.</p>')
+    +(archives.length?`<h3 class="sec">Carreiras anteriores</h3>${archives.map((a,i)=>svCard(a,i+1)).join('')}`:'');
+}
+
+const SECS=[['geral','Geral','Idioma e velocidade da luta'],['audio','Áudio','Efeitos sonoros e volume'],['grafico','Gráfico','Animações, efeitos e cenários'],['acess','Acessibilidade','Vibração, contraste e tempo de reação'],['dados','Dados','Carreira e saves'],['news','Atualizações','Novidades de cada versão']];
+let cfgSec=null,cfgFrom='menu';
+const chRow=(k,t,d,op)=>`<div class="set ch"><div><b>${t}</b><span>${d}</span></div><div class="chips">${op.map(([v,l])=>`<button class="chip${cfg[k]===v?' on':''}" data-ck="${k}" data-cval="${v}" aria-pressed="${cfg[k]===v}">${l}</button>`).join('')}</div></div>`;
+const tgRow=(k,t,d)=>`<div class="set"><div><b>${t}</b><span>${d}</span></div><button class="tg" role="switch" data-s="${k}" aria-checked="${!!cfg[k]}" aria-label="${t}"></button></div>`;
+const wide=()=>matchMedia('(orientation:landscape)').matches;
+function drawCfg(){
+  /* deitado ou no PC: abas em cima e a seção escolhida embaixo (estilo Valorant); em pé: lista de seções */
+  const tabs=wide();if(tabs&&!cfgSec)cfgSec='geral';
+  const sec=SECS.find(x=>x[0]===cfgSec);
+  $('cfgTitle').textContent=sec&&!tabs?sec[1]:'Configurações';
+  const fs=validSpeed(store.get('fspd',1));
+  const body=!sec?'':{
+    geral:`<div class="set"><div><b>Idioma</b><span>Português (Brasil). Outros idiomas ainda não estão disponíveis.</span></div><span class="ok">✓</span></div>
+      <div class="set"><div><b>Velocidade da luta</b><span>A luta começa nessa velocidade</span></div><div class="chips">${[1,2,4].map(v=>`<button class="chip${fs===v?' on':''}" data-fs="${v}">${v}x</button>`).join('')}</div></div>`,
+    audio:tgRow('som','Efeitos sonoros','Socos, pulos, acertos e erros')+tgRow('crowdSnd','Sons da torcida','Murmúrio, gritos e aplausos nas lutas')+tgRow('ui','Som dos botões','Clique ao tocar nos menus')
+      +`<div class="set col"><div><b>Volume</b><span id="volTxt">${cfg.vol}%</span></div><input type="range" id="vol" min="0" max="100" step="5" value="${cfg.vol}" aria-label="Volume"></div>`
+      +`<div class="set ch sndl"><div><b>Sons da luta</b><span>Cada um toca quando o arquivo dele for adicionado ao jogo</span></div>${Object.entries(SOUND_FILES).map(([n,d])=>`<p><span>${d}</span><em data-snd="${n}">verificando…</em></p>`).join('')}</div>`,
+    grafico:tgRow('anim','Animações','Movimento do lutador parado nas telas')+tgRow('fx','Efeitos de impacto','Estouro amarelo quando o soco acerta')+tgRow('bg','Cenários da academia','Desligado, o fundo dos treinos fica liso')
+      +tgRow('fps','Mostrar FPS','Quadros por segundo no canto da tela')
+      +chRow('orient','Orientação da tela','Trava na posição escolhida, se o aparelho deixar',[['auto','Automática'],['v','Vertical'],['h','Horizontal']])
+      +chRow('crowd','Torcida nas lutas','Parada ou sem torcida deixa a luta mais leve',[['anim','Animada'],['still','Parada'],['off','Sem torcida']])
+      +tgRow('chat','Falas da torcida','Balões com comentários durante a luta')
+      +chRow('nums','Números na luta','Em cima da cabeça dos lutadores',[['all','Tudo'],['dmg','Só dano'],['none','Nenhum']]),
+    acess:tgRow('vib','Vibração','Vibra ao tocar, acertar e errar')+tgRow('hc','Alto contraste','Textos mais claros e fundos mais escuros')+tgRow('slow','Mais tempo para reagir','Os minigames ficam 25% mais lentos')
+      +chRow('cb','Cores para daltonismo','Troca as cores de vida, dano, estamina e zonas verdes',[['off','Desligado'],['rg','Vermelho e verde'],['by','Azul e amarelo']]),
+    dados:`<button class="danger" id="del">Apagar carreira atual</button><button class="danger" id="delAll">Apagar todos os dados do jogo</button><p class="note" style="margin-top:12px">Apagar a carreira atual mantém os saves. Apagar todos os dados remove a carreira, os saves e as carreiras anteriores.</p>`,
+    news:NEWS.map(n=>`<div class="card up"><h3>${n.v}</h3><ul>${n.i.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')
+  }[cfgSec];
+  if(cfgSec==='audio')setTimeout(()=>document.querySelectorAll('[data-snd]').forEach(el=>SND.load(el.dataset.snd).then(b=>{el.textContent=b?'pronto':'sem arquivo';el.classList.toggle('ok',!!b)})),0);
+  if(tabs)$('cfgBody').innerHTML=`<nav class="ctabs" role="tablist">${SECS.map(x=>`<button role="tab" aria-selected="${x[0]===cfgSec}" class="${x[0]===cfgSec?'on':''}" data-sec="${x[0]}">${x[1]}</button>`).join('')}</nav><div class="cbody ${cfgSec}">${body}</div>`;
+  else $('cfgBody').innerHTML=!sec?SECS.map(x=>`<button class="secb" data-sec="${x[0]}"><span><b>${x[1]}</b><small>${x[2]}</small></span><i>›</i></button>`).join(''):body;
+}
+matchMedia('(orientation:landscape)').addEventListener?.('change',()=>{if(scr==='config'){if(!wide())cfgSec=null;drawCfg()}});
+function applyCfg(){const B=document.body.classList;B.toggle('anim',!!cfg.anim);B.toggle('hc',!!cfg.hc);
+  B.toggle('cb-rg',cfg.cb==='rg');B.toggle('cb-by',cfg.cb==='by');B.toggle('crowd-still',cfg.crowd==='still');B.toggle('crowd-off',cfg.crowd==='off');
+  $('fps').hidden=!cfg.fps;if(cfg.fps&&!fpsOn){fpsOn=true;fpsT=performance.now();fpsN=0;requestAnimationFrame(fpsLoop)}
+  if(!cfg.crowdSnd||cfg.crowd==='off')SND.ambStop();}
+/* contador de FPS */
+let fpsOn=false,fpsT=0,fpsN=0;
+function fpsLoop(t){if(!cfg.fps){fpsOn=false;return}fpsN++;if(t-fpsT>=500){$('fps').textContent=Math.round(fpsN*1000/(t-fpsT))+' FPS';fpsN=0;fpsT=t}requestAnimationFrame(fpsLoop)}
+/* travar orientação: precisa de tela cheia; nem todo aparelho ou app deixa */
+async function lockOrient(warn){
+  const o=cfg.orient;
+  try{
+    if(o==='auto'){screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});return}
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});
+    await screen.orientation.lock(o==='v'?'portrait':'landscape');
+  }catch(e){if(warn)toast('Este aparelho ou app não deixou travar a tela aqui. Use a trava de rotação do próprio celular.')}
+}
+/* com a orientação salva, tenta travar no primeiro toque (o navegador só deixa depois de um toque) */
+document.addEventListener('pointerdown',()=>{if(cfg.orient&&cfg.orient!=='auto')lockOrient(false)},{once:true});
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  tap();
+  const d=b.dataset;
+  if(d.sec){cfgSec=d.sec;$('cfgBody').scrollTop=0;return drawCfg()}
+  if(d.fs){store.set('fspd',+d.fs);return drawCfg()}
+  if(d.go){if(d.go==='cal')calM=null;if(d.go==='config'){cfgSec=null;cfgFrom='menu'}if(d.go==='saves')savesFrom='hub';return go(d.go)}
+  if(d.t){tab=d.t;return drawCreator()}
+  if(d.pv){pv=d.pv;return drawCreator()}
+  if(d.k){draft[d.k]=+d.v;return drawCreator()}
+  if(d.s){cfg[d.s]=!cfg[d.s];store.set('cfg',cfg);applyCfg();return drawCfg()}
+  if(d.ck){cfg[d.ck]=d.cval;store.set('cfg',cfg);applyCfg();if(d.ck==='orient')lockOrient(true);return drawCfg()}
+  if(d.train)return train(+d.train);
+  if(d.qhelp){qHelp=d.qhelp==='1';return drawQMenu()}
+  if(d.qe){pref().env=d.qe;store.set('mg',mgPref);return drawQMenu()}
+  if(d.qt||d.qd){const p=pref();if(d.qt)p.time=+d.qt;else p.dif=+d.qd;store.set('mg',mgPref);return drawQMenu()}
+  if(d.load){const s=saves.find(x=>x.id===d.load);if(!s)return;
+    return ask(`Carregar o save de ${full(s.game.char)} (dia ${s.game.day+1})? O progresso atual que não foi salvo será perdido.`,'Cancelar','Carregar',()=>{game=fixGame(JSON.parse(JSON.stringify(s.game)));if(!game)return toast('Esse save está corrompido');persist();toast('Save carregado');go('hub')})}
+  if(d.loadarch){const i=+d.loadarch,a=archives[i];if(!a)return;
+    return ask(`Voltar para a carreira de ${full(a.game.char)} (dia ${a.game.day+1})?${game||saves.length?' A carreira atual vai para Carreiras anteriores e só o último save dela fica guardado.':''}`,'Cancelar','Carregar',()=>{
+      archives.splice(i,1);archiveCurrent();saves=[a];store.set('saves',saves);store.set('archs',archives);
+      game=fixGame(JSON.parse(JSON.stringify(a.game)));persist();toast('Carreira carregada');go('hub')})}
+  if(d.delarch)return ask('Apagar o save desta carreira anterior? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{archives.splice(+d.delarch,1);store.set('archs',archives);drawSaves()});
+  if(d.delsave)return ask('Apagar este save? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{saves=saves.filter(x=>x.id!==d.delsave);store.set('saves',saves);drawSaves()});
+  switch(b.id){
+    case 'menuSaves':savesFrom='menu';return go('saves');
+    case 'savesBack':return go(savesFrom==='menu'||!game?'menu':'hub');
+    case 'cont':{
+      if(game)return go('hub');
+      const src=saves[0]||archives[0];if(!src)return;if(!saves.length){archives.shift();saves=[src];store.set('saves',saves);store.set('archs',archives)}
+      game=JSON.parse(JSON.stringify(src.game));persist();return go('hub')}
+    case 'play':
+      if(game||saves.length)return ask(`Você já tem uma carreira salva${game?' com '+full(game.char):''}. Quer mesmo criar outro lutador? Os saves atuais serão apagados e só o último save fica guardado em "Carreiras anteriores", separado dos novos.`,'Cancelar','Criar novo',()=>{draft={...DEF};go('criar')});
+      return go('criar');
+    case 'rand':Object.assign(draft,{skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length)});return drawCreator();
+    case 'ok':
+      if(!draft.first.trim()){$('err').textContent='Dê um nome ao seu lutador.';return $('fFirst').focus()}
+      if(!draft.last.trim()){$('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
+      draft.first=draft.first.trim();draft.last=draft.last.trim();store.set('char',draft);
+      newGame();return go('hub');
+    case 'goFight':if(left()>0){game.day=game.next.day;persist()}return go('vs');
+    case 'fight':return go('arena');
+    case 'aSpd':F&&(F.speed=F.speed>=4?1:F.speed*2,store.set('fspd',F.speed),$('aSpd').textContent=F.speed+'x');return;
+    case 'qteGo':return qteBegin();
+    case 'qteQuick':{const st=MG[qMode].s,g=1+(Math.random()<.35?1:0);game.stats[st]+=g;game.day++;persist();qteLeave();
+      return toast(left()<=0?`+${g} ${ST[st]} · Hoje é dia de luta!`:`+${g} ${ST[st]} · ${fmt(game.day)}`)}
+    case 'qteDone':return qteLeave();
+    case 'qteBack':
+      if(Q&&Q.state==='run'){Q.state='pause';Q.pa=performance.now();return ask('Treino pausado. Sair? Ele não vai contar e o dia não passa.','Continuar treino','Sair',qteLeave,qResume)}
+      return qteLeave();
+    case 'calPrev':return calMove(-1);
+    case 'calNext':return calMove(1);
+    case 'saveNow':addSave('manual');toast('Jogo salvo');return drawSaves();
+    case 'hubGear':cfgSec=null;cfgFrom='hub';return go('config');
+    case 'cfgBack':if(cfgSec&&!wide()){cfgSec=null;return drawCfg()}return go(cfgFrom==='hub'&&game?'hub':'menu');
+    case 'delAll':return ask('Apagar todos os dados do jogo? Carreira, saves e carreiras anteriores serão removidos. Isso não pode ser desfeito.','Cancelar','Apagar tudo',()=>{game=null;saves=[];archives=[];['game','saves','archs','arch','char'].forEach(k=>store.del(k));draft={...DEF};toast('Dados apagados')});
+    case 'del':return ask('Apagar a carreira atual? Os saves continuam guardados.','Cancelar','Apagar',()=>{game=null;store.del('game');toast('Carreira apagada')});
+    case 'mNo':$('modal').hidden=true;return mCb.no?.();
+    case 'mYes':$('modal').hidden=true;return mCb.yes?.();
+  }
+});
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').hidden=true;mCb.no?.()}});
+['fFirst','fLast'].forEach(id=>$(id).addEventListener('input',e=>{draft[id==='fFirst'?'first':'last']=e.target.value;$('prevName').textContent=full(draft);$('err').textContent=''}));
+
+/* saiu do app (notificação, trocou de aba) no meio do treino: pausa em vez de deixar o tempo correr */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='qte'&&Q&&Q.state==='run')$('qteBack').click()});
+document.addEventListener('input',e=>{if(e.target.id==='vol'){cfg.vol=+e.target.value;store.set('cfg',cfg);$('volTxt').textContent=cfg.vol+'%'}});
+
+function start(d){
+  d=d||{};
+  cfg=cleanCfg(store.get('cfg',{}));store.set('cfg',cfg);applyCfg();
+  game=fixGame(d.game!==undefined?d.game:store.get('game',null));
+  const arr=v=>Array.isArray(v)?v:[],okS=x=>x&&typeof x==='object'&&fixGame(x.game);
+  saves=arr(store.get('saves',[])).filter(okS);mgPref=cleanPrefs(store.get('mg',{}));store.set('mg',mgPref);
+  archives=arr(store.get('archs',null)??(store.get('arch',null)?[store.get('arch',null)]:[])).filter(okS);
+  draft=cleanChar(d.draft||store.get('char',{}));
+  tab=d.tab||'corpo';calM=d.calM||null;
+  go(d.scr==='qte'?'treino':d.scr==='arena'?'vs':d.scr&&$(d.scr)?d.scr:'menu');
+}
+window.claude?.hot?.snapshot(()=>({scr,tab,draft,game,calM}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
