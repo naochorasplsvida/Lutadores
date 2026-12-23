@@ -50,9 +50,9 @@ function drawTread(now){
   if(T.water&&now<T.water.until){const bx=X1+L*.78,by=Y1-L*.4-Math.sin(inc)*L*.78;T.water.x=bx;T.water.y=by;
     x.save();x.globalAlpha=.35+.25*Math.sin(now/90);x.fillStyle='#8ecbff';x.beginPath();x.arc(bx,by,L*.075,0,7);x.fill();x.restore();
     x.lineWidth=2;x.strokeStyle='#2a0507';rrc(x,bx-L*.022,by-L*.05,L*.044,L*.1,L*.012,'#3b82f6');rrc(x,bx-L*.014,by-L*.068,L*.028,L*.022,3,'#e8e1d4')}
-  /* áreas de toque (estilo pular 10s do YouTube): o lado do próximo pé fica marcado; na subida, o lado pisca no compasso */
-  const nx=T.last==='L'?'R':'L',beat=inc?((Math.floor((now-T.evt.start)/T.beat)%2)?'R':'L'):'',on=inc&&((now-T.evt.start)%T.beat)<T.beat*.35;
-  const st=nx+(on?beat:'-');if(T.zs!==st){T.zs=st;['L','R'].forEach(k=>{const z=$('tz'+k);z.classList.toggle('nx',k===nx);z.classList.toggle('beat',on&&beat===k)})}
+  /* subida: indicador pequeno do pé no compasso */
+  const bt=inc?((Math.floor((now-T.evt.start)/T.beat)%2)?'R':'L'):'',on=inc&&((now-T.evt.start)%T.beat)<T.beat*.45,st=inc?(on?bt:'-'):'';
+  if(T.zs!==st){T.zs=st;$('tmBeat').style.display=inc?'flex':'none';$('tmbL').classList.toggle('on',st==='L');$('tmbR').classList.toggle('on',st==='R')}
 }
 function tmHud(now){
   const T=Q.tm,goal=T.goal;
@@ -78,7 +78,7 @@ function runBegin(now,d,sl){
     rname:r.aluna?r.n+' (aluna)':r.n,rlook:look,rbase:[10.5,12.5,14.5][Q.p.dif]*(.95+Math.random()*.1),rv:0,
     goal,evt:null,nextEvt:now+4000,water:null,nextWater:now+7000+rnd(3000),evRes:[],waters:0,wrong:0,beat:1000/1.7,lt:now,done:null};
   Q.dur=goal.s?goal.s*1000:120000;
-  $('tmVs').textContent=`Você x ${Q.tm.rname}`;['L','R'].forEach(k=>$('tz'+k).className='tz '+k.toLowerCase());
+  $('tmVs').textContent=`Você x ${Q.tm.rname}`;resetBeat();
 }
 const pal2=['#e63946','#7c3aed','#0ea5b7','#f59e0b','#16a34a'];
 function runTick(now){
@@ -113,13 +113,12 @@ function runTick(now){
   if(G.km)$('qTime').textContent=Math.floor((now-Q.t0)/1000)+'s';
   drawTread(now);tmHud(now);
 }
-/* efeito do toque: a área do lado acende (como pular 10s no YouTube) e sai uma onda no ponto tocado */
+function resetBeat(){const b=$('tmBeat');if(b)b.style.display='none';['tmbL','tmbR'].forEach(i=>{const e=$(i);if(e)e.classList.remove('on')})}
+/* efeito do toque: só uma onda no ponto tocado */
 function tapZone(side,res,pt){
-  if(res==='water')return;
-  const z=$('tz'+side),cls=res==='bad'?'bad':'tap';z.classList.remove('tap','bad');void 0;
-  requestAnimationFrame(()=>{z.classList.add(cls);clearTimeout(z._t);z._t=Timers.set('qte',()=>z.classList.remove(cls),260)});
-  if(cfg.fx){const w=$('runW'),r=document.createElement('i'),W=w.clientWidth,H=w.clientHeight;r.className='rip';
-    r.style.left=(pt?pt[0]:side==='L'?W*.16:W*.84)+'px';r.style.top=(pt?pt[1]:H*.6)+'px';w.append(r);Timers.set('qte',()=>r.remove(),460)}
+  if(res==='water'||!cfg.fx||!pt)return;
+  const w=$('runW'),r=document.createElement('i');r.className='rip';
+  r.style.left=pt[0]+'px';r.style.top=pt[1]+'px';w.append(r);Timers.set('qte',()=>r.remove(),460);
 }
 function runStep(side,t){
   const T=Q.tm;if(!T)return;

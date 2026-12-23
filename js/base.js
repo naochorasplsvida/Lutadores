@@ -20,6 +20,7 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.46',i:['Corrida na esteira: o desafio (TIRO, DESACELERA, SUBIDA) aparece abaixo do placar, sem cobrir nada','Corrida na esteira: saíram as áreas laterais, as setas e o aviso do pé; na SUBIDA fica só um indicador pequeno de qual pé tocar no compasso']},
   {v:'Versão 0.45',i:['Por dentro: o jogo foi dividido em arquivos (estrutura, visual e uma parte para cada sistema: luta, treinos, telas, configurações) e passou a ter uma bateria de testes automáticos']},
   {v:'Versão 0.44',i:['Por dentro: ao sair da luta ou de um treino, loops, timers, sons e efeitos daquele modo são cancelados todos juntos']},
   {v:'Versão 0.43',i:['Por dentro: configurações, aparência, atributos e preferências dos treinos salvos são conferidos ao abrir o jogo; valor estragado volta para o padrão em vez de causar problema']},

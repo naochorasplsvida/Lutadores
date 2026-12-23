@@ -326,7 +326,7 @@ function qteEnd(){
   cancelAnimationFrame(Q.raf);
   Q.state='done';Q.ball=null;$('ball').hidden=true;if(Q.tg){Q.tg=[];drawZones()}
   if(qMode==='corda'){setRope(ROPE_DOWN,true);$('qFig').style.transform=''}
-  if(qMode==='corrida'){$('tmEvt').style.display='none';$('tmGauge').style.display='none'}
+  if(qMode==='corrida'){$('tmEvt').style.display='none';$('tmGauge').style.display='none';resetBeat()}
   if(qMode==='esquiva'){$('atk').style.display='none';$('fpV').style.transform='';$('fpHint').style.display='none';$('coach').style.transform=''}
   $('qTime').textContent='0s';
   const n=Q.res.length,base=n?Q.res.reduce((a,b)=>a+b,0)/n/10:0;
@@ -355,7 +355,7 @@ function leaveQte(){
   if(Q)cancelAnimationFrame(Q.raf);
   Timers.clear('qte');cancelAnimationFrame(swR);
   document.querySelectorAll('#runW .rip').forEach(r=>r.remove());
-  ['L','R'].forEach(k=>{const z=$('tz'+k);if(z)z.className='tz '+k.toLowerCase()});
+  resetBeat();
   const atk=$('atk');if(atk){atk.style.display='none';atk.innerHTML=''}
   const bang=$('bang');if(bang)bang.style.display='none';
   const v=$('fpV');if(v)v.style.transform='';
