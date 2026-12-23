@@ -67,7 +67,7 @@ h1,h2,h3{font-family:var(--t);font-weight:400;margin:0;line-height:1.05}
     <button class="btn" id="menuSaves">Saves</button>
     <button class="btn" data-go="config">Configurações</button>
   </nav>
-  <div class="ver">Versão 0.41</div>
+  <div class="ver">Versão 0.44</div>
 </section>
 
 <!-- CRIAR PERSONAGEM -->
@@ -744,6 +744,9 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.44',i:['Por dentro: ao sair da luta ou de um treino, loops, timers, sons e efeitos daquele modo são cancelados todos juntos']},
+  {v:'Versão 0.43',i:['Por dentro: configurações, aparência, atributos e preferências dos treinos salvos são conferidos ao abrir o jogo; valor estragado volta para o padrão em vez de causar problema']},
+  {v:'Versão 0.42',i:['Por dentro: as regras da luta foram separadas da parte visual (nada muda no jogo, mas fica mais fácil e seguro de evoluir)','A velocidade da luta salva é conferida ao carregar']},
   {v:'Versão 0.41',i:['Sons novos da torcida e da queda retirados: o jogo já está pronto para tocar arquivos de som quando forem adicionados','Contador de FPS maior e mais visível: embaixo no centro (em pé) e no canto inferior esquerdo (deitado)','Cores para daltonismo agora também mudam erros, dificuldade, avisos e barras dos treinos']},
   {v:'Versão 0.40',i:['Luta: estamina saiu de cima da cabeça e foi para a barra amarela (pedaço perdido fica laranja, ganho brilha, saldo de cada segundo ao lado)','Coluna em cima da cabeça mostra só dano e eventos, até 4 por vez','Configurações › Gráfico: mostrar FPS, travar orientação, torcida animada/parada/sem torcida, falas da torcida e números na luta (Tudo, Só dano, Nenhum)','Acessibilidade: cores para daltonismo (vermelho e verde, azul e amarelo)','Sons novos: murmúrio da torcida, grito, "uuuh" em golpes fortes, susto e aplausos, e o baque de quem cai na lona']},
   {v:'Versão 0.39',i:['Números da luta ficam 1,3 segundo na tela (antes 3)']},
@@ -792,7 +795,41 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const rnd=n=>Math.floor(Math.random()*n);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('lut.'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('lut.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('lut.'+k)}catch(e){}}};
 
-let pv='f',scr='menu',tab='corpo',draft={...DEF},cfg={som:true,ui:true,vol:80,anim:true,fx:true,bg:true,vib:true,hc:false,slow:false,fps:false,orient:'auto',crowd:'anim',chat:true,nums:'dmg',cb:'off',crowdSnd:true},game=null,saves=[],calM=null,actx,mCb={};
+/* ---------- conferência dos dados salvos ----------
+   Tudo que vem do localStorage passa por aqui antes de ser usado: valor de tipo errado, fora da lista
+   ou fora dos limites volta para o padrão, sem travar o jogo. */
+const CFG_DEF=Object.freeze({som:true,ui:true,vol:80,anim:true,fx:true,bg:true,vib:true,hc:false,slow:false,fps:false,orient:'auto',crowd:'anim',chat:true,nums:'dmg',cb:'off',crowdSnd:true});
+const CFG_RULES={som:'bool',ui:'bool',anim:'bool',fx:'bool',bg:'bool',vib:'bool',hc:'bool',slow:'bool',fps:'bool',chat:'bool',crowdSnd:'bool',
+  vol:{min:0,max:100},orient:['auto','v','h'],crowd:['anim','still','off'],nums:['all','dmg','none'],cb:['off','rg','by']};
+const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function cleanCfg(raw){
+  const out={...CFG_DEF};if(!isObj(raw))return out;
+  for(const [key,rule] of Object.entries(CFG_RULES)){
+    const v=raw[key];
+    if(rule==='bool'){if(typeof v==='boolean')out[key]=v}
+    else if(Array.isArray(rule)){if(rule.includes(v))out[key]=v}
+    else if(Number.isFinite(+v)&&v!==null&&v!==''){out[key]=Math.round(Math.min(rule.max,Math.max(rule.min,+v)))}
+  }
+  return out;
+}
+/* aparência: cada opção precisa existir na lista; nomes viram texto de até 14 letras */
+const LOOK_LISTS={skin:SK,hair:HS,hairC:HC,beard:BD,eyes:EY,shorts:CL,gloves:CL};
+function cleanChar(raw){
+  const c=isObj(raw)?{...raw}:{};
+  for(const [key,list] of Object.entries(LOOK_LISTS)){const v=c[key];c[key]=Number.isInteger(v)&&v>=0&&v<list.length?v:DEF[key]}
+  for(const key of ['first','last'])c[key]=typeof c[key]==='string'?c[key].trim().slice(0,14):'';
+  return c;
+}
+/* atributos: números inteiros entre 1 e 999 */
+const cleanStat=v=>Number.isFinite(+v)&&v!==null?Math.min(999,Math.max(1,Math.round(+v))):5;
+/* preferências dos treinos: tempo da lista e dificuldade existente */
+function cleanPrefs(raw){
+  const out={};if(!isObj(raw))return out;
+  for(const [mode,p] of Object.entries(raw)){if(!isObj(p))continue;
+    out[mode]={...p,time:QT.includes(p.time)?p.time:30,dif:Number.isInteger(p.dif)&&p.dif>=0&&p.dif<=2?p.dif:1}}
+  return out;
+}
+let pv='f',scr='menu',tab='corpo',draft={...DEF},cfg={...CFG_DEF},game=null,saves=[],calM=null,actx,mCb={};
 
 /* ---------- desenho do lutador ---------- */
 function fighter(c,pose){
@@ -1008,14 +1045,14 @@ function persist(){store.set('game',game)}
 function fixGame(g){
   if(!g||typeof g!=='object'||!g.char||typeof g.char!=='object')return null;
   const num=(v,d)=>Number.isFinite(v)?v:d;
-  g.char={...DEF,...g.char};
-  const st=g.stats&&typeof g.stats==='object'?g.stats:{};
-  g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,num(st[k],5)]));
-  ['day','n','w','l','streak'].forEach(k=>g[k]=num(g[k],0));
+  g.char=cleanChar(g.char);
+  const st=isObj(g.stats)?g.stats:{};
+  g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,cleanStat(st[k])]));
+  ['day','n','w','l','streak'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
   if(g.last===undefined)g.last=null;
   const nx=g.next;
   if(!nx||!nx.opp||!nx.opp.stats||!Number.isFinite(nx.day)){const keep=game;game=g;g.n=Math.max(0,g.n-1);schedule();game=keep}
-  else{nx.opp={...DEF,...nx.opp};Object.keys(ST).forEach(k=>nx.opp.stats[k]=num(nx.opp.stats[k],5))}
+  else{nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]))}
   return g;
 }
 
@@ -1047,6 +1084,11 @@ function tap(){
   if(cfg.som&&cfg.ui&&vol()){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),v=actx.createGain(),t=actx.currentTime;o.type='square';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(260,t+.08);v.gain.setValueAtTime(.06*vol(),t);v.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(v).connect(actx.destination);o.start();o.stop(t+.11)}catch(e){}}
   if(cfg.vib){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 }
+/* ---------- timers por modo ----------
+   Timers da luta ('fight') e dos treinos ('qte') ficam registrados para serem cancelados todos juntos ao sair da tela. */
+const Timers={list:{},
+  set(scope,fn,ms){const id=setTimeout(()=>{this.list[scope]?.delete(id);fn()},ms);(this.list[scope]||(this.list[scope]=new Set())).add(id);return id},
+  clear(scope){for(const id of this.list[scope]||[])clearTimeout(id);this.list[scope]=new Set()}};
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
 function ask(text,no,yes,onYes,onNo){$('mText').textContent=text;$('mNo').textContent=no;$('mYes').textContent=yes;mCb={yes:onYes,no:onNo};$('modal').hidden=false}
 
@@ -1054,6 +1096,9 @@ function ask(text,no,yes,onYes,onNo){$('mText').textContent=text;$('mNo').textCo
 const NEED=['hub','treino','qte','vs','arena','result','cal','social','saves'];
 function go(s){
   if(NEED.includes(s)&&!game&&s!=='saves')s='menu';
+  /* saiu da luta ou do treino por qualquer caminho: limpa tudo daquele modo */
+  if(s!=='arena'&&F)leaveArena();
+  if(s!=='qte'&&Q)leaveQte();
   if(s!=='arena')SND.ambStop();
   scr=s;
   document.querySelectorAll('.scr').forEach(el=>el.hidden=el.id!==s);
@@ -1302,7 +1347,7 @@ let pT,swR;
 function punch(){
   const f=$('qFig'),c=Q.side++%2?'punchL':'punch';
   f.classList.remove('punch','punchL');f.classList.add(c);
-  clearTimeout(pT);pT=setTimeout(()=>f.classList.remove('punch','punchL'),200);
+  clearTimeout(pT);pT=Timers.set('qte',()=>f.classList.remove('punch','punchL'),200);
 }
 function swing(q){
   const A=5+9*q/100,t0=performance.now(),el=$('bagSvg');cancelAnimationFrame(swR);
@@ -1520,9 +1565,9 @@ function runTick(now){
 function tapZone(side,res,pt){
   if(res==='water')return;
   const z=$('tz'+side),cls=res==='bad'?'bad':'tap';z.classList.remove('tap','bad');void 0;
-  requestAnimationFrame(()=>{z.classList.add(cls);clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove(cls),260)});
+  requestAnimationFrame(()=>{z.classList.add(cls);clearTimeout(z._t);z._t=Timers.set('qte',()=>z.classList.remove(cls),260)});
   if(cfg.fx){const w=$('runW'),r=document.createElement('i'),W=w.clientWidth,H=w.clientHeight;r.className='rip';
-    r.style.left=(pt?pt[0]:side==='L'?W*.16:W*.84)+'px';r.style.top=(pt?pt[1]:H*.6)+'px';w.append(r);setTimeout(()=>r.remove(),460)}
+    r.style.left=(pt?pt[0]:side==='L'?W*.16:W*.84)+'px';r.style.top=(pt?pt[1]:H*.6)+'px';w.append(r);Timers.set('qte',()=>r.remove(),460)}
 }
 function runStep(side,t){
   const T=Q.tm;if(!T)return;
@@ -1642,7 +1687,7 @@ function moveView(kind){
   const v=$('fpV'),w=$('fpW');clearTimeout(Q.mvT);
   v.style.transform={dl:'translateX(9%) rotate(3deg)',dr:'translateX(-9%) rotate(-3deg)',duck:'translateY(-12%)',block:''}[kind]||'';
   w.classList.toggle('blk',kind==='block');
-  Q.mvT=setTimeout(()=>{v.style.transform='';w.classList.remove('blk')},420);
+  Q.mvT=Timers.set('qte',()=>{v.style.transform='';w.classList.remove('blk')},420);
 }
 function dodgeAct(kind,t){
   moveView(kind);
@@ -1674,7 +1719,7 @@ function act(kind,t){if(!Q||Q.state!=='run')return;dodgeAct(kind,t)}
 $('qte').addEventListener('pointerdown',e=>{
   if(!Q||Q.state!=='run')return;
   const ab=e.target.closest('[data-act]');
-  if(ab){e.preventDefault();ab.classList.add('on');setTimeout(()=>ab.classList.remove('on'),150);return act(ab.dataset.act,evT(e))}
+  if(ab){e.preventDefault();ab.classList.add('on');Timers.set('qte',()=>ab.classList.remove('on'),150);return act(ab.dataset.act,evT(e))}
   if(e.target.closest('button'))return;
   if(qMode==='corrida'){e.preventDefault();const r=$('runCv').getBoundingClientRect(),sd=e.clientX<r.left+r.width/2?'L':'R';Q._tap=[e.clientX-r.left,e.clientY-r.top];const res=runStep(sd,evT(e));tapZone(sd,res,Q._tap);Q._tap=null;return}
   if(qMode==='esquiva'){e.preventDefault();const r=$('fpW').getBoundingClientRect();return act(e.clientX<r.left+r.width/2?'dl':'dr',evT(e))}
@@ -1718,7 +1763,18 @@ function qResume(){
   if(qMode==='esquiva'&&Q.att){Q.att.s+=d;Q.att.T+=d}
   Q.state='run';Q.raf=requestAnimationFrame(qLoop);
 }
-function qteLeave(){if(Q&&Q.raf)cancelAnimationFrame(Q.raf);Q=null;go('treino')}
+/* sai do treino: para o loop, cancela timers e devolve a tela ao estado inicial */
+function leaveQte(){
+  if(Q)cancelAnimationFrame(Q.raf);
+  Timers.clear('qte');cancelAnimationFrame(swR);
+  document.querySelectorAll('#runW .rip').forEach(r=>r.remove());
+  ['L','R'].forEach(k=>{const z=$('tz'+k);if(z)z.className='tz '+k.toLowerCase()});
+  const atk=$('atk');if(atk){atk.style.display='none';atk.innerHTML=''}
+  const bang=$('bang');if(bang)bang.style.display='none';
+  const v=$('fpV');if(v)v.style.transform='';
+  Q=null;
+}
+function qteLeave(){leaveQte();go('treino')}
 
 function drawVs(){
   const n=game.next,o=n.opp,[dn,dc]=difficulty();
@@ -1734,25 +1790,201 @@ function drawVs(){
 }
 
 /* ---------- luta automática ---------- */
-const ATK={
-  jab:{n:'jab',cost:8,wind:230,rec:260,dmg:10,lunge:13},
-  cross:{n:'direto',cost:11,wind:330,rec:320,dmg:17,lunge:15},
-  kick:{n:'chute',cost:13,wind:470,rec:420,dmg:24,lunge:9}};
-const DODGE=12,BLOCK=5,BLOCK_HIT=3;
-/* Resistência: cada ponto tira 1% do custo até 5 pontos; depois disso, 0,3% por ponto. Desconto máximo de 40%. */
-const resCut=r=>Math.min(.4,(Math.min(r,5)+Math.max(0,r-5)*.3)/100);
-const costOf=(base,f)=>base*(1-resCut(f.s.res));
-/* golpes: a cada 5 de Força custam 4% a mais até 40 pontos e 2% a mais depois disso (sem limite); a cada 5 de Técnica, 1,5% a menos (até -20%) */
-const forCost=v=>{const n=Math.floor(v/5);return Math.min(n,8)*.04+Math.max(0,n-8)*.02};
-const atkMul=f=>(1+forCost(f.s.for))*(1-Math.min(.2,Math.floor(f.s.tec/5)*.015));
-const atkCost=(k,f)=>costOf(ATK[k].cost,f)*atkMul(f);
-/* recuperação por segundo: cresce com a Resistência, mas cada vez menos (9 com 0, ~9,4 com 5, ~10,1 com 40) */
-const regenOf=f=>9+1.5*f.s.res/(f.s.res+15);
-const BREAK_ST=.35,HIT_ST=[1,3];
-const ROUND=60000,ROUNDS=3;
+/* ===== MOTOR DA LUTA (início) =====
+   Só regras: não mexe na tela, não toca som e não usa o relógio do aparelho.
+   Quem usa o motor recebe os acontecimentos pela função emit(tipo, dados) e desenha/toca o que quiser.
+   O simulador de equilíbrio usa exatamente este mesmo bloco. */
+const Combat=(()=>{
+  const ATTACKS={
+    jab:  {name:'jab',   cost:8, windup:230,recover:260,damage:10,lunge:13},
+    cross:{name:'direto',cost:11,windup:330,recover:320,damage:17,lunge:15},
+    kick: {name:'chute', cost:13,windup:470,recover:420,damage:24,lunge:9}};
+  const DODGE_COST=12,BLOCK_COST=5,BLOCK_HIT_COST=3;
+  const ROUND_MS=60000,ROUNDS=3,KNOCKDOWN_MS=3200;
+  const BREAK_STAMINA=.35,BREAK_HEAL=.10,HIT_STAMINA=[1,3];
+  const STATS=['for','vel','res','tec','def'];
+  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  /* comparação entre dois atributos (12 evita divisão por números muito pequenos) */
+  const rel=(a,b,exp)=>((12+a)/(12+b))**exp;
+
+  /* ---------- fórmulas (funções puras: recebem números, devolvem números) ---------- */
+  const level=st=>STATS.reduce((sum,k)=>sum+st[k],0)/STATS.length;
+  /* vida: metade vem da Defesa e metade do nível geral; +12% para as lutas não acabarem cedo demais */
+  const maxHp=st=>Math.round(11.2*(90+st.def*.4+level(st)*.4));
+  const maxStamina=st=>Math.round(100+st.res*.5);
+  /* Resistência: cada ponto tira 1% do custo até 5 pontos; depois disso, 0,3% por ponto. Desconto máximo de 40%. */
+  const resDiscount=res=>Math.min(.4,(Math.min(res,5)+Math.max(0,res-5)*.3)/100);
+  const actionCost=(base,st)=>base*(1-resDiscount(st.res));
+  /* golpes: +4% de custo a cada 5 de Força até 40 pontos e +2% a cada 5 depois disso; -1,5% a cada 5 de Técnica (até -20%) */
+  const strengthCost=strength=>{const steps=Math.floor(strength/5);return Math.min(steps,8)*.04+Math.max(0,steps-8)*.02};
+  const attackCostMult=st=>(1+strengthCost(st.for))*(1-Math.min(.2,Math.floor(st.tec/5)*.015));
+  const attackCost=(kind,st)=>actionCost(ATTACKS[kind].cost,st)*attackCostMult(st);
+  /* recuperação por segundo: cresce com a Resistência, mas cada vez menos (9 com 0, ~9,4 com 5, ~10,1 com 40) */
+  const regenPerSec=st=>9+1.5*st.res/(st.res+15);
+  /* Velocidade mexe pouco no ritmo de ataque */
+  const attackDelay=(me,them,rng)=>(900+rng()*500)*clamp(rel(them.vel,me.vel,.3),.7,1.4);
+  const reactChance=(def,att)=>clamp(.3*rel(def.tec+def.vel,att.tec+att.vel,.7),.08,.6);
+  /* esquivar ou defender: quem é mais rápido que o nível da luta esquiva mais */
+  const dodgePreference=(st,fightLevel)=>clamp(st.vel/(st.vel+fightLevel),.2,.7);
+  /* chance da esquiva dar certo; Técnica deixa 0,6% mais certeira por ponto (até +25%) */
+  const dodgeSuccess=(def,att,staminaFrac)=>clamp(.55*rel(def.vel,att.vel,.8)*(.6+.4*staminaFrac)*(1+Math.min(.25,def.tec*.006)),.3,.85);
+  /* crítico: Técnica (até 8%) + Velocidade (+1% a cada 8 pontos) */
+  const critChance=(att,def)=>clamp(.03*rel(att.tec,def.tec,1),.01,.08)+Math.floor(att.vel/8)*.01;
+  const perfectBlockChance=def=>Math.min(.3,.04+def.tec*.006);
+  const blockReduction=(def,att)=>clamp(.7+.12*(def.def/(def.def+att.for)),.7,.82);
+  /* cansado: chance de cair cresce com o dano (10 → 22%, 15 → 50%, máx. 70%) */
+  const knockdownChance=damage=>clamp((damage-6)/18,0,.7);
+  /* ao fim da contagem: chance de nocaute de verdade */
+  const stayDownChance=(f,round)=>clamp(.12+.5*(1-f.hp/f.hpMax)+.07*(round-1)+.15*(1-f.st/(f.stMax*.2))+.12*(f.knockdowns-1),.06,.85);
+  /* dano antes da defesa: Força contra o nível da luta, Defesa reduz pouco, Velocidade e Técnica somam, cansaço pesa até 20% */
+  function rawDamage(att,def,kind,ctx,rng){
+    const minRoll=.85+Math.min(.12,Math.floor(att.vel/5)*.015);
+    let dmg=ATTACKS[kind].damage*clamp(rel(att.for,ctx.level,.7)*rel(ctx.level,def.def,.2),.4,2.5)*(minRoll+rng()*(1.15-minRoll));
+    dmg*=1+Math.min(.12,Math.floor(att.vel/5)*.015);
+    dmg*=(.8+.2*ctx.attackerPower)*(1+.2*(1-ctx.defenderStamina));
+    if(ctx.failedDodge)dmg*=1.1;
+    return dmg;
+  }
+
+  /* ---------- estado da luta ---------- */
+  function makeFighter(st,side){
+    const hpMax=maxHp(st),stMax=maxStamina(st);
+    return{s:st,side,hp:hpMax,hpMax,stMax,st:stMax,state:'idle',next:0,until:0,atk:null,react:null,pose:'idle',dmg:0,lungeUntil:0,hitUntil:0,knockdowns:0,stAcc:0};
+  }
+  function create(statsA,statsB,opts={}){
+    const rng=opts.rng||Math.random;
+    const S={p:makeFighter(statsA,1),e:makeFighter(statsB,-1),round:1,phase:'count',pt:5000,rt:ROUND_MS,T:0,rng,emit:opts.emit||(()=>{}),how:null,winner:null};
+    S.level=(level(statsA)+level(statsB))/2;
+    S.p.next=600+Math.floor(rng()*400);S.e.next=600+Math.floor(rng()*400);
+    return S;
+  }
+  const spend=(f,amount)=>{if(amount>0){f.st-=amount;f.stAcc-=amount}};
+
+  function chooseAttack(S,f){
+    const weights={jab:45,cross:35,kick:20*clamp(rel(f.s.tec,10,.5),.7,1.6)};
+    const ok=Object.keys(weights).filter(k=>attackCost(k,f.s)<=f.st);if(!ok.length)return null;
+    let r=S.rng()*ok.reduce((sum,k)=>sum+weights[k],0);
+    for(const k of ok){r-=weights[k];if(r<=0)return k}
+    return ok[0];
+  }
+  function startAttack(S,att,def){
+    const kind=chooseAttack(S,att);if(!kind){att.state='rec';return}
+    const a=ATTACKS[kind],cost=attackCost(kind,att.s);
+    spend(att,cost);att.state='atk';att.pose='idle';
+    att.atk={k:kind,impact:S.T+a.windup,end:S.T+a.windup+a.recover,hit:0,pw:att.st/att.stMax};
+    S.emit('attack',{f:att,kind,cost});
+    /* quem vai apanhar decide se defende ou esquiva quando vê o golpe vindo */
+    if(def.state!=='idle'&&def.state!=='rec')return;
+    let chance=reactChance(def.s,att.s);
+    if(def.st<def.stMax*.1)chance*=.3;
+    if(def.state==='rec')chance*=.6;
+    if(S.rng()>=chance)return;
+    const dodge=S.rng()<dodgePreference(def.s,S.level),cost2=actionCost(dodge?DODGE_COST:BLOCK_COST,def.s);
+    if(def.st<cost2)return;
+    spend(def,cost2);def.state='react';def.react=dodge?'dodge':'block';def.until=att.atk.impact+260;def.dodgeAt=att.atk.impact-110;
+    S.emit('react',{f:def,kind:def.react,cost:cost2});
+  }
+  function impact(S,att,def){
+    const kind=att.atk.k;
+    att.pose=kind==='jab'?'jab':kind==='cross'?'cross':'kick';att.lungeUntil=S.T+170;
+    if(def.state==='ko'||def.state==='kd')return;
+    let failedDodge=false;
+    if(def.react==='dodge'&&def.state==='react'){
+      if(S.rng()<dodgeSuccess(def.s,att.s,def.st/def.stMax)){
+        const whiff=Math.min(3,att.st);spend(att,whiff);S.emit('dodge',{f:def,attacker:att,whiff});return;
+      }
+      failedDodge=true;
+    }
+    let dmg=rawDamage(att.s,def.s,kind,{level:S.level,attackerPower:att.atk.pw,defenderStamina:def.st/def.stMax,failedDodge},S.rng);
+    const crit=S.rng()<critChance(att.s,def.s);
+    if(crit)dmg*=1.35;
+    dmg*=1+Math.min(.1,Math.floor(att.s.tec/5)*.012);
+    const blocked=def.react==='block'&&def.state==='react';
+    let perfect=false,staminaLoss=0;
+    if(blocked){
+      dmg*=1-blockReduction(def.s,att.s);
+      if(S.rng()<perfectBlockChance(def.s)){dmg*=.5;perfect=true}
+      staminaLoss=Math.min(def.st,actionCost(BLOCK_HIT_COST,def.s));spend(def,staminaLoss);def.pose='block';
+    }
+    dmg=Math.max(1,Math.round(dmg));
+    def.hp=Math.max(0,def.hp-dmg);att.dmg+=dmg;
+    if(!blocked){
+      /* todo golpe que entra cansa um pouco quem apanha (1 a 3); crítico tira mais 1 a 8 */
+      staminaLoss=Math.min(def.st,HIT_STAMINA[0]+S.rng()*(HIT_STAMINA[1]-HIT_STAMINA[0])+(crit?1+Math.floor(S.rng()*8):0));spend(def,staminaLoss);
+      def.hitUntil=S.T+180;
+      if(def.state!=='atk'){def.state='hurt';def.until=S.T+230;def.pose='idle'}
+    }
+    S.emit('hit',{f:def,attacker:att,dmg,crit,blocked,perfect,failedDodge,staminaLoss});
+    if(def.hp<=0)return knockout(S,def,att);
+    if(!blocked&&def.st<def.stMax*.2&&S.phase==='fight'&&S.rng()<knockdownChance(dmg))knockdown(S,def,att);
+  }
+  function knockdown(S,f,other){
+    f.state='kd';f.atk=null;f.react=null;f.pose='idle';f.kdStart=S.T;f.until=S.T+KNOCKDOWN_MS;f.knockdowns++;f.kdCount=0;
+    other.next=Math.max(other.next,f.until+700);
+    S.emit('knockdown',{f,attacker:other});
+  }
+  function knockdownTick(S,f,other){
+    const n=Math.min(8,1+Math.floor((S.T-f.kdStart)/KNOCKDOWN_MS*8));
+    if(f.kdCount!==n){f.kdCount=n;S.emit('kdcount',{f,n})}
+    if(S.T<f.until)return;
+    if(S.rng()<stayDownChance(f,S.round))return knockout(S,f,other);
+    f.state='rec';f.next=S.T+300;S.emit('getup',{f});
+  }
+  function knockout(S,loser,winner){
+    loser.state='ko';winner.state='idle';winner.atk=null;S.phase='end';S.pt=3200;S.how='ko';S.winner=winner;
+    S.emit('ko',{f:loser,winner});
+  }
+  function update(S,f,other,dt){
+    if(f.state==='ko')return;
+    if(f.state==='kd')return knockdownTick(S,f,other);
+    const mult=f.state==='rec'?3:f.state==='idle'?1:.3;
+    const gain=Math.max(0,Math.min(f.stMax-f.st,regenPerSec(f.s)*mult*dt/1000));f.st+=gain;f.stAcc+=gain;
+    if(f.state==='rec'){if(f.st>=f.stMax*.55){f.state='idle';f.next=S.T+300}return}
+    if(f.state==='atk'){
+      if(!f.atk.hit&&S.T>=f.atk.impact){f.atk.hit=1;impact(S,f,other);if(S.phase!=='fight')return}
+      if(f.atk&&S.T>=f.atk.end){f.state='idle';f.atk=null;f.pose='idle';f.next=S.T+attackDelay(f.s,other.s,S.rng)}
+      return;
+    }
+    if(f.state==='react'||f.state==='hurt'){if(S.T>=f.until){f.state='idle';f.react=null;f.pose='idle'}return}
+    if(f.st<f.stMax*.2){f.state='rec';return}
+    if(other.state==='kd'||other.state==='ko')return;
+    if(S.T>=f.next)startAttack(S,f,other);
+  }
+  function endRound(S){
+    for(const f of [S.p,S.e]){f.state='idle';f.atk=null;f.react=null;f.pose='idle';f.next=S.T+4500+Math.floor(S.rng()*500)}
+    if(S.round<ROUNDS){
+      S.phase='break';S.pt=4000;
+      for(const f of [S.p,S.e]){const g=Math.min(f.stMax-f.st,f.stMax*BREAK_STAMINA);f.st+=g;f.stAcc+=g;f.hp=Math.min(f.hpMax,f.hp+f.hpMax*BREAK_HEAL)}
+      S.emit('roundEnd',{round:S.round});
+    }else{
+      S.phase='end';S.pt=3200;S.how='dec';
+      S.winner=S.p.dmg!==S.e.dmg?(S.p.dmg>S.e.dmg?S.p:S.e):(S.p.hp/S.p.hpMax>=S.e.hp/S.e.hpMax?S.p:S.e);
+      S.emit('decision',{winner:S.winner});
+    }
+  }
+  /* avança a luta dt milissegundos (já multiplicados pela velocidade escolhida) */
+  function step(S,dt){
+    S.T+=dt;
+    if(S.phase==='count'){
+      S.pt-=dt;
+      if(S.pt>0)S.emit('count',{n:Math.ceil(S.pt/1000),round:S.round});
+      else{S.phase='fight';S.emit('fight',{round:S.round})}
+    }else if(S.phase==='fight'){
+      S.rt-=dt;update(S,S.p,S.e,dt);if(S.phase==='fight')update(S,S.e,S.p,dt);
+      if(S.phase==='fight'&&S.rt<=0)endRound(S);
+    }else if(S.phase==='break'){
+      S.pt-=dt;if(S.pt<=0){S.round++;S.rt=ROUND_MS;S.phase='count';S.pt=3000}
+    }else if(S.phase==='end'){
+      S.pt-=dt;if(S.pt<=0){S.phase='done';S.emit('finish',{winner:S.winner,how:S.how})}
+    }
+  }
+  return{ATTACKS,ROUNDS,ROUND_MS,KNOCKDOWN_MS,create,step,
+    formulas:{level,maxHp,maxStamina,resDiscount,actionCost,strengthCost,attackCostMult,attackCost,regenPerSec,attackDelay,reactChance,dodgePreference,dodgeSuccess,critChance,perfectBlockChance,blockReduction,knockdownChance,stayDownChance,rawDamage}};
+})();
+/* ===== MOTOR DA LUTA (fim) ===== */
+
 let F=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const rel=(a,b,e)=>((12+a)/(12+b))**e;
 
 /* plateia: tipo ch = comemora, cl = bate palmas, tk = conversa, w = só olha, ph = filma com o celular */
 function fan(x,y,s,k,c){
@@ -1798,14 +2030,15 @@ function arenaScene(){
   $('arBack').innerHTML=back;$('arRing').innerHTML=ring;$('arFront').innerHTML=fr;$('arCA').innerHTML=CA.a;$('arCB').innerHTML=CA.b;$('arFA').innerHTML=FA.a+FA.b;
 }
 const poses=c=>`<div class="pi">${fighter(c)}</div><div class="pj">${fighter(c,'punch')}</div><div class="pc">${fighter(c,'punchL')}</div><div class="pk">${fighter(c,'kick')}</div><div class="pbk">${fighter(c,'block')}</div>`;
-/* vida: metade vem da Defesa e metade do nível geral (média dos 5 atributos); +12% para as lutas não acabarem cedo demais */
-function mkF(c,st,side,el){const lvl=(st.for+st.vel+st.res+st.tec+st.def)/5,hpMax=Math.round(11.2*(90+st.def*.4+lvl*.4)),stMax=Math.round(100+st.res*.5);return{c,s:st,side,el,hp:hpMax,hpMax,stMax,st:stMax,state:'idle',next:0,until:0,atk:null,react:null,x:0,rot:0,pose:'idle',dmg:0,lungeUntil:0,hitUntil:0,name:full(c)}}
+const validSpeed=v=>[1,2,4].includes(+v)?+v:1;
 function startArena(){
   addSave('auto-ini');
   arenaScene();
   $('fP').innerHTML=poses(game.char);$('fE').innerHTML=poses(game.next.opp);
-  F={p:mkF(game.char,game.stats,1,$('fP')),e:mkF(game.next.opp,game.next.opp.stats,-1,$('fE')),round:1,phase:'count',pt:5000,rt:ROUND,T:0,last:performance.now(),speed:store.get('fspd',1)};
-  F.p.next=600+rnd(400);F.e.next=600+rnd(400);
+  /* as regras ficam no motor; aqui só juntamos o que é da tela (elemento, nome, aparência) */
+  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight});
+  Object.assign(F,{last:performance.now(),speed:validSpeed(store.get('fspd',1))});
+  Object.assign(F.p,{c:game.char,el:$('fP'),name:full(game.char)});Object.assign(F.e,{c:game.next.opp,el:$('fE'),name:full(game.next.opp)});
   ['fP','fE'].forEach(i=>{$(i).className='ff '+(i==='fP'?'pl':'en');$(i).style.transform=''});
   $('nP').textContent=F.p.name;$('nE').textContent=F.e.name;$('aSpd').textContent=F.speed+'x';
   $('aFx').innerHTML='';F.chatAt=performance.now()+1200;F.lastHit=0;F.bigHit=-9e9;F.cols=null;
@@ -1832,13 +2065,13 @@ function pop(f,t,col,small,o){
   const el=document.createElement('span');el.className='pop'+(small?' s':'')+(o.cls?' '+o.cls:'');if(o.html)el.innerHTML=o.html;else el.textContent=t;el.style.color=col;
   el._h=o.cls==='xl'?1.5:o.cls==='lg'?1.25:small?.85:1;c.append(el);
   const live=[...c.children].filter(x=>!x._gone);
-  const drop=x=>{x._gone=1;x.classList.add('out');setTimeout(()=>x.remove(),260)};
+  const drop=x=>{x._gone=1;x.classList.add('out');Timers.set('fight',()=>x.remove(),260)};
   /* no celular deitado o espaço até o placar é menor: cabe o que der (mínimo 3) */
   const uPx=clamp(G_u(),18,40),room=Math.max(3,(r.top+r.height*.05-F.geo.hud.bottom-6)/uPx);
   const tot=()=>live.reduce((t,x)=>t+x._h,0);
   while(live.length>POP_MAX||(live.length>1&&tot()>room))drop(live.shift());
   let y=0;for(let n=live.length-1;n>=0;n--){live[n].style.setProperty('--y',y.toFixed(2));y+=live[n]._h}
-  setTimeout(()=>{if(!el._gone)drop(el)},POP_LIFE);
+  Timers.set('fight',()=>{if(!el._gone)drop(el)},POP_LIFE);
 }
 /* sons por arquivo: cada evento toca sons/<nome>.mp3 se o arquivo existir (sem arquivo, fica em silêncio).
    Para colocar um som novo é só adicionar o arquivo com o nome da lista abaixo. */
@@ -1876,131 +2109,41 @@ function fsnd(kind){
     o.type=c[0];o.frequency.setValueAtTime(c[1],t);o.frequency.exponentialRampToValueAtTime(c[2],t+(kind==='bell'?.8:.16));v.gain.setValueAtTime(c[3]*V,t);v.gain.exponentialRampToValueAtTime(.001,t+(kind==='bell'?.9:.2));
     o.connect(v).connect(actx.destination);o.start();o.stop(t+1)}catch(e){}
 }
-/* Velocidade mexe menos no ritmo de ataque (antes o rápido se esgotava sozinho) */
-function delay(f,o){return(900+Math.random()*500)*clamp(rel(o.s.vel,f.s.vel,.3),.7,1.4)}
-function chooseAtk(f){
-  const w={jab:45,cross:35,kick:20*clamp(rel(f.s.tec,10,.5),.7,1.6)};
-  const ok=Object.keys(w).filter(k=>atkCost(k,f)<=f.st);if(!ok.length)return null;
-  let r=Math.random()*ok.reduce((a,k)=>a+w[k],0);for(const k of ok){r-=w[k];if(r<=0)return k}return ok[0];
-}
-/* mostra em cima do lutador quanto de estamina a ação gastou */
 /* estamina: cada ganho ou gasto entra num saldo; a cada 1 segundo o saldo aparece ao lado da barra (e na coluna, se "Tudo") */
-function costPop(f,c){if(c>0)f.stAcc=(f.stAcc||0)-c}
 function stFlush(f,k,now){
   if(now-(f.stAt||0)<1000)return;f.stAt=now;const v=Math.round(f.stAcc||0);f.stAcc=0;if(!v)return;
   const el=$('sn'+k),txt=(v>0?'+':'')+v+BOLT,col=v>0?'var(--stg)':'var(--stl)';
   el.innerHTML=txt;el.style.color=col;el.classList.remove('on');requestAnimationFrame(()=>el.classList.add('on'));
-  if(v>0){const b=$('st'+k);b.style.filter='brightness(1.6)';setTimeout(()=>b.style.filter='',350)}
+  if(v>0){const b=$('st'+k);b.style.filter='brightness(1.6)';Timers.set('fight',()=>b.style.filter='',350)}
   pop(f,'',col,1,{html:txt,k:'st'});
 }
-function attack(f,o){
-  const k=chooseAtk(f);if(!k){f.state='rec';return}
-  const a=ATK[k],ac=atkCost(k,f);f.st-=ac;costPop(f,ac);f.state='atk';f.pose='idle';f.atk={k,impact:F.T+a.wind,end:F.T+a.wind+a.rec,hit:0,pw:f.st/f.stMax};
-  /* o outro lutador decide se defende ou esquiva quando vê o golpe vindo */
-  if(o.state==='idle'||o.state==='rec'){
-    let pr=clamp(.3*rel(o.s.tec+o.s.vel,f.s.tec+f.s.vel,.7),.08,.6);
-    if(o.st<o.stMax*.1)pr*=.3;if(o.state==='rec')pr*=.6;
-    if(Math.random()<pr){
-      /* esquivar ou defender: quem é mais rápido que o nível da luta esquiva mais; quem é lento defende mais */
-      if(!F.mL)F.mL=['for','vel','res','tec','def'].reduce((t,k)=>t+F.p.s[k]+F.e.s[k],0)/10;
-      const dodge=Math.random()<clamp(o.s.vel/(o.s.vel+F.mL),.2,.7);
-      const cost=costOf(dodge?DODGE:BLOCK,o);
-      if(o.st>=cost){o.st-=cost;costPop(o,cost);o.state='react';o.react=dodge?'dodge':'block';o.until=f.atk.impact+260;o.dodgeAt=f.atk.impact-110}
-    }
+/* a parte visual da luta: reage a cada acontecimento que o motor avisa */
+const roarFx=()=>{$('ar').classList.add('roar');clearTimeout(F.roarT);F.roarT=Timers.set('fight',()=>$('ar').classList.remove('roar'),900)};
+function onFight(type,d){
+  const cnt=$('aCount');
+  switch(type){
+    case 'count':
+      if(cnt.dataset.n!==String(d.n)){cnt.dataset.n=d.n;cnt.className='count';cnt.innerHTML=`${d.n}<small>${d.round===1?'A luta vai começar':'Round '+d.round}</small>`}
+      break;
+    case 'fight':cnt.dataset.n='';cnt.innerHTML='LUTE!';re(cnt,'go');fsnd('bell');SND.roar(.8);break;
+    case 'dodge':pop(d.f,'Esquivou!','var(--info)',1);fsnd('miss');F.lastDodge=performance.now();break;
+    case 'hit':{
+      const {f,dmg,crit,blocked,perfect,failedDodge}=d;
+      if(blocked){pop(f,'','#e8e1d4',1,{cls:dmgCls(dmg),html:`<small>${perfect?'Defesa perfeita!':'Defendeu'}</small> -${dmg}`});fsnd('block');break}
+      if(crit){SND.roar(.9);SND.ooh(1)}else if(dmg>=25)SND.ooh(.8);
+      pop(f,'',crit?'var(--crit)':'var(--dmg)',0,{cls:dmgCls(dmg),html:`${failedDodge?'<small>Esquiva falhou!</small> ':crit?'<small>Crítico!</small> ':''}-${dmg}`});fsnd(crit?'crit':'hit');
+      F.lastHit=F.T;if(crit||dmg>=20)F.bigHit=performance.now();
+      if(crit||dmg>=25)roarFx();
+      break}
+    case 'knockdown':pop(d.f,'Caiu!','var(--crit)',0,{cls:'lg'});fsnd('crit');SND.fall();SND.gasp();Timers.set('fight',()=>SND.roar(1),350);roarFx();F.bigHit=performance.now();break;
+    case 'kdcount':cnt.className='count msg';cnt.innerHTML=`CAIU!<small>${esc(d.f.name)} · contagem ${d.n}</small>`;break;
+    case 'getup':cnt.className='count';cnt.innerHTML='';pop(d.f,'Levantou!','var(--goodl)',0);SND.clap();break;
+    case 'ko':d.f.el.classList.add('ko');$('ar').classList.add('roar');fsnd('ko');fsnd('bell');SND.fall();SND.roar(1.3);Timers.set('fight',()=>SND.clap(),400);
+      cnt.className='count msg';cnt.innerHTML='NOCAUTE!';break;
+    case 'roundEnd':fsnd('bell');SND.clap();cnt.className='count msg';cnt.innerHTML=`FIM DO ROUND ${d.round}<small>Dano: ${F.p.dmg} x ${F.e.dmg}</small>`;break;
+    case 'decision':fsnd('bell');SND.clap();cnt.className='count msg';cnt.innerHTML='FIM DA LUTA<small>Decisão dos juízes</small>';break;
+    case 'finish':finishFight();break;
   }
-}
-function impact(f,o){
-  const a=ATK[f.atk.k];
-  f.pose=f.atk.k==='jab'?'jab':f.atk.k==='cross'?'cross':'kick';f.lungeUntil=F.T+170;
-  if(o.state==='ko'||o.state==='kd')return;
-  /* esquiva: não toma dano, mas é difícil e pode falhar (pior ainda cansado) */
-  let failed=false;
-  if(o.react==='dodge'&&o.state==='react'){
-    /* Técnica: cada ponto deixa a esquiva 0,6% mais certeira (até +25%) */
-    const ok=clamp(.55*rel(o.s.vel,f.s.vel,.8)*(.6+.4*o.st/o.stMax)*(1+Math.min(.25,o.s.tec*.006)),.3,.85);
-    if(Math.random()<ok){const w=Math.min(3,f.st);f.st-=w;costPop(f,w);pop(o,'Esquivou!','var(--info)',1);fsnd('miss');F.lastDodge=performance.now();return}
-    failed=true;
-  }
-  /* dano: menos estamina de quem bate = golpe mais fraco; menos estamina de quem apanha = mais dano */
-  /* Força conta contra o nível médio da luta; Defesa reduz pouco (+10 de Defesa ≈ 6% a menos de dano) */
-  if(!F.mL)F.mL=['for','vel','res','tec','def'].reduce((t,k)=>t+F.p.s[k]+F.e.s[k],0)/10;
-  /* Velocidade deixa o golpe mais constante: o mínimo do sorteio sobe 1,5% a cada 5 pontos (até +12%) */
-  const lo=.85+Math.min(.12,Math.floor(f.s.vel/5)*.015);
-  let d=a.dmg*clamp(rel(f.s.for,F.mL,.7)*rel(F.mL,o.s.def,.2),.4,2.5)*(lo+Math.random()*(1.15-lo));
-  /* Velocidade: golpe mais rápido, mais impacto (+1,5% a cada 5 pontos, até +12%) */
-  d*=1+Math.min(.12,Math.floor(f.s.vel/5)*.015);
-  /* cansaço: quem ataca cansado bate até 20% mais fraco; quem apanha cansado toma até 20% a mais */
-  d*=(.8+.2*f.atk.pw)*(1+.2*(1-o.st/o.stMax));
-  if(failed)d*=1.1;
-  /* crítico: Técnica (até 8%) + Velocidade (+1% a cada 8 pontos) */
-  const crit=Math.random()<clamp(.03*rel(f.s.tec,o.s.tec,1),.01,.08)+Math.floor(f.s.vel/8)*.01;
-  if(crit)d*=1.35;
-  /* Técnica: golpe no ponto certo, +1,2% de dano a cada 5 pontos (até +10%) */
-  d*=1+Math.min(.1,Math.floor(f.s.tec/5)*.012);
-  const blocked=o.react==='block'&&o.state==='react';
-  let perfect=false,stLoss=0;
-  if(blocked){d*=1-clamp(.7+.12*(o.s.def/(o.s.def+f.s.for)),.7,.82);
-    /* Técnica: chance pequena de defesa perfeita, que corta o resto do dano pela metade (4% + 0,6% por ponto, até 30%) */
-    if(Math.random()<Math.min(.3,.04+o.s.tec*.006)){d*=.5;perfect=true}
-    stLoss=Math.min(o.st,costOf(BLOCK_HIT,o));o.st-=stLoss;o.pose='block'}
-  d=Math.max(1,Math.round(d));
-  o.hp=Math.max(0,o.hp-d);f.dmg+=d;
-  if(blocked){pop(o,'','#e8e1d4',1,{cls:dmgCls(d),html:`<small>${perfect?'Defesa perfeita!':'Defendeu'}</small> -${d}`});costPop(o,stLoss);fsnd('block')}
-  else{
-    /* todo golpe que entra cansa um pouco quem apanha (1 a 3); crítico tira mais 1 a 8 */
-    stLoss=Math.min(o.st,HIT_ST[0]+Math.random()*(HIT_ST[1]-HIT_ST[0])+(crit?1+rnd(8):0));o.st-=stLoss;
-    if(crit){SND.roar(.9);SND.ooh(1)}else if(d>=25)SND.ooh(.8);
-    pop(o,'',crit?'var(--crit)':'var(--dmg)',0,{cls:dmgCls(d),html:`${failed?'<small>Esquiva falhou!</small> ':crit?'<small>Crítico!</small> ':''}-${d}`});costPop(o,stLoss);fsnd(crit?'crit':'hit');
-    F.lastHit=F.T;if(crit||d>=20)F.bigHit=performance.now();
-    o.hitUntil=F.T+180;
-    if(o.state!=='atk'){o.state='hurt';o.until=F.T+230;o.pose='idle'}
-    if(crit||d>=25){$('ar').classList.add('roar');clearTimeout(F.roarT);F.roarT=setTimeout(()=>$('ar').classList.remove('roar'),900)}
-  }
-  if(o.hp<=0)return ko(o,f);
-  /* cansado (menos de 20% de estamina) e tomou mais de 15 de dano: cai (nocaute temporário) */
-  /* cansado (menos de 20% de estamina): chance de cair cresce com o dano (10 → 22%, 15 → 50%, máx. 70%) */
-  if(!blocked&&o.st<o.stMax*.2&&F.phase==='fight'&&Math.random()<clamp((d-6)/18,0,.7))knockdown(o,f);
-}
-const KD_T=3200;
-function knockdown(o,f){
-  o.state='kd';o.atk=null;o.react=null;o.pose='idle';o.kdS=F.T;o.until=F.T+KD_T;o.kds=(o.kds||0)+1;o.kdN=0;
-  f.next=Math.max(f.next,o.until+700);
-  pop(o,'Caiu!','var(--crit)',0,{cls:'lg'});fsnd('crit');SND.fall();SND.gasp();setTimeout(()=>SND.roar(1),350);
-  $('ar').classList.add('roar');clearTimeout(F.roarT);F.roarT=setTimeout(()=>$('ar').classList.remove('roar'),900);
-  F.bigHit=performance.now();
-}
-/* caído: não recupera estamina. Ao fim da contagem, a chance de nocaute de verdade depende da vida, do round, da estamina e de quantas vezes já caiu */
-function kdTick(f,o){
-  const n=Math.min(8,1+Math.floor((F.T-f.kdS)/KD_T*8));
-  if(f.kdN!==n){f.kdN=n;$('aCount').className='count msg';$('aCount').innerHTML=`CAIU!<small>${esc(f.name)} · contagem ${n}</small>`}
-  if(F.T<f.until)return;
-  const p=clamp(.12+.5*(1-f.hp/f.hpMax)+.07*(F.round-1)+.15*(1-f.st/(f.stMax*.2))+.12*(f.kds-1),.06,.85);
-  if(Math.random()<p)return ko(f,o);
-  f.state='rec';f.next=F.T+300;$('aCount').className='count';$('aCount').innerHTML='';
-  pop(f,'Levantou!','var(--goodl)',0);SND.clap();
-}
-function ko(o,f){
-  o.state='ko';f.state='idle';f.atk=null;F.phase='end';F.pt=3200;F.how='ko';F.winner=f;
-  o.el.classList.add('ko');$('ar').classList.add('roar');fsnd('ko');fsnd('bell');SND.fall();SND.roar(1.3);setTimeout(()=>SND.clap(),400);
-  $('aCount').className='count msg';$('aCount').innerHTML='NOCAUTE!';
-}
-function upd(f,o,dt){
-  if(f.state==='ko')return;
-  if(f.state==='kd')return kdTick(f,o);
-  const mult=f.state==='rec'?3:f.state==='idle'?1:.3;
-  const g=Math.max(0,Math.min(f.stMax-f.st,regenOf(f)*mult*dt/1000));f.st+=g;
-  /* mostra quanto de energia recuperou (com um raio) de tempos em tempos */
-  f.stAcc=(f.stAcc||0)+g;
-  if(f.state==='rec'){if(f.st>=f.stMax*.55){f.state='idle';f.next=F.T+300}return}
-  if(f.state==='atk'){
-    if(!f.atk.hit&&F.T>=f.atk.impact){f.atk.hit=1;impact(f,o);if(F.phase!=='fight')return}
-    if(f.atk&&F.T>=f.atk.end){f.state='idle';f.atk=null;f.pose='idle';f.next=F.T+delay(f,o)}
-    return;
-  }
-  if(f.state==='react'||f.state==='hurt'){if(F.T>=f.until){f.state='idle';f.react=null;f.pose='idle'}return}
-  if(f.st<f.stMax*.2){f.state='rec';return}
-  if(o.state==='kd'||o.state==='ko')return;
-  if(F.T>=f.next)attack(f,o);
 }
 function drawF(f){
   let x=0,rot=0;
@@ -2009,7 +2152,7 @@ function drawF(f){
   else if(f.state==='rec'){x=-12}
   else if(f.state==='hurt'){x=-7;rot=-4}
   else if(f.state==='react'&&f.react==='dodge'&&F.T>=f.dodgeAt){x=-13;rot=-11}
-  else if(f.state==='atk'){x=F.T<f.atk.impact?-4:F.T<f.lungeUntil?ATK[f.atk.k].lunge:0}
+  else if(f.state==='atk'){x=F.T<f.atk.impact?-4:F.T<f.lungeUntil?Combat.ATTACKS[f.atk.k].lunge:0}
   if(f.state==='react'&&f.react==='block')f.pose='block';
   if(f.el.dataset.pose!==f.pose)f.el.dataset.pose=f.pose;
   const tf=`translateX(${x*f.side}%) rotate(${rot*f.side}deg)${f.state==='rec'?' scaleY(.97)':''}`;if(f._tf!==tf){f._tf=tf;f.el.style.transform=tf}
@@ -2027,37 +2170,14 @@ function hud(){
     setS($('tr'+k),f.stG/f.stMax);stFlush(f,k,nowH);
     setT($('tg'+k),f.state==='ko'?'Nocaute':f.state==='kd'?'Caído!':f.state==='rec'?'Recuperando o fôlego':f.st<f.stMax*.2?'Cansado':`Vida ${Math.ceil(f.hp)}`);
   });
-  setT($('aRound'),`Round ${F.round} de ${ROUNDS}`);
+  setT($('aRound'),`Round ${F.round} de ${Combat.ROUNDS}`);
   const s=Math.max(0,Math.ceil(F.rt/1000));setT($('aTime'),`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`);
-}
-function endRound(){
-  fsnd('bell');SND.clap();
-  [F.p,F.e].forEach(f=>{f.state='idle';f.atk=null;f.react=null;f.pose='idle';f.next=F.T+4500+rnd(500)});
-  if(F.round<ROUNDS){
-    F.phase='break';F.pt=4000;
-    $('aCount').className='count msg';$('aCount').innerHTML=`FIM DO ROUND ${F.round}<small>Dano: ${F.p.dmg} x ${F.e.dmg}</small>`;
-    [F.p,F.e].forEach(f=>{const g=Math.min(f.stMax-f.st,f.stMax*BREAK_ST);f.st+=g;f.stAcc=(f.stAcc||0)+g;f.hp=Math.min(f.hpMax,f.hp+f.hpMax*.1)});
-  }else{
-    F.phase='end';F.pt=3200;F.how='dec';
-    F.winner=F.p.dmg!==F.e.dmg?(F.p.dmg>F.e.dmg?F.p:F.e):(F.p.hp/F.p.hpMax>=F.e.hp/F.e.hpMax?F.p:F.e);
-    $('aCount').className='count msg';$('aCount').innerHTML=`FIM DA LUTA<small>Decisão dos juízes</small>`;
-  }
 }
 function aLoop(now){
   if(!F||scr!=='arena')return;
-  const dt=Math.min(100,now-F.last)*F.speed;F.last=now;F.T+=dt;
-  if(F.phase==='count'){
-    F.pt-=dt;const n=Math.ceil(F.pt/1000);
-    if(F.pt>0){if($('aCount').dataset.n!==String(n)){$('aCount').dataset.n=n;$('aCount').className='count';$('aCount').innerHTML=`${n}<small>${F.round===1?'A luta vai começar':'Round '+F.round}</small>`}}
-    else{F.phase='fight';$('aCount').dataset.n='';$('aCount').innerHTML='LUTE!';re($('aCount'),'go');fsnd('bell');SND.roar(.8)}
-  }else if(F.phase==='fight'){
-    F.rt-=dt;upd(F.p,F.e,dt);if(F.phase==='fight')upd(F.e,F.p,dt);
-    if(F.phase==='fight'&&F.rt<=0)endRound();
-  }else if(F.phase==='break'){
-    F.pt-=dt;if(F.pt<=0){F.round++;F.rt=ROUND;F.phase='count';F.pt=3000;$('aCount').dataset.n=''}
-  }else if(F.phase==='end'){
-    F.pt-=dt;if(F.pt<=0)return finishFight();
-  }
+  const dt=Math.min(100,now-F.last)*F.speed;F.last=now;
+  Combat.step(F,dt);
+  if(!F)return;/* a luta terminou e já foi para a tela de resultado */
   drawF(F.p);drawF(F.e);hud();
   if(now>=F.chatAt){chat(now);F.chatAt=now+2000+Math.random()*1800}
   F.raf=requestAnimationFrame(aLoop);
@@ -2114,13 +2234,20 @@ function chat(now){
   b.style.left=c.x+'px';b.style.top=(c.y-4)+'px';
   F.bubs.push({r:pad(br,8),until:now+dur});
   b.style.animation='';b.style.animationDuration=dur+'ms';
-  c.g.dataset.on=1;setTimeout(()=>{b.remove();delete c.g.dataset.on},dur);
+  c.g.dataset.on=1;Timers.set('fight',()=>{b.remove();delete c.g.dataset.on},dur);
+}
+/* sai da luta: para o loop, cancela timers e sons e limpa a arena */
+function leaveArena(){
+  if(F)cancelAnimationFrame(F.raf);
+  Timers.clear('fight');SND.ambStop();
+  $('aFx').innerHTML='';$('ar').classList.remove('roar');
+  const c=$('aCount');c.innerHTML='';c.className='count';c.dataset.n='';
+  F=null;
 }
 function finishFight(){
   const win=F.winner===F.p,opp=game.next.opp,r=F.round;
   const how=F.how==='ko'?`por nocaute no ${r}º round`:`por decisão dos juízes (${F.p.dmg} x ${F.e.dmg} de dano)`;
-  $('ar').classList.remove('roar');$('aCount').innerHTML='';
-  F=null;
+  leaveArena();
   game.last={win,opp:full(opp),oppLook:opp,how};
   win?(game.w++,game.streak++):(game.l++,game.streak=0);
   game.day=game.next.day+1;
@@ -2175,7 +2302,7 @@ function drawCfg(){
   const tabs=wide();if(tabs&&!cfgSec)cfgSec='geral';
   const sec=SECS.find(x=>x[0]===cfgSec);
   $('cfgTitle').textContent=sec&&!tabs?sec[1]:'Configurações';
-  const fs=store.get('fspd',1);
+  const fs=validSpeed(store.get('fspd',1));
   const body=!sec?'':{
     geral:`<div class="set"><div><b>Idioma</b><span>Português (Brasil). Outros idiomas ainda não estão disponíveis.</span></div><span class="ok">✓</span></div>
       <div class="set"><div><b>Velocidade da luta</b><span>A luta começa nessa velocidade</span></div><div class="chips">${[1,2,4].map(v=>`<button class="chip${fs===v?' on':''}" data-fs="${v}">${v}x</button>`).join('')}</div></div>`,
@@ -2288,12 +2415,12 @@ document.addEventListener('input',e=>{if(e.target.id==='vol'){cfg.vol=+e.target.
 
 function start(d){
   d=d||{};
-  cfg={...cfg,...store.get('cfg',{})};applyCfg();
+  cfg=cleanCfg(store.get('cfg',{}));store.set('cfg',cfg);applyCfg();
   game=fixGame(d.game!==undefined?d.game:store.get('game',null));
   const arr=v=>Array.isArray(v)?v:[],okS=x=>x&&typeof x==='object'&&fixGame(x.game);
-  saves=arr(store.get('saves',[])).filter(okS);mgPref=store.get('mg',{});if(!mgPref||typeof mgPref!=='object')mgPref={};
+  saves=arr(store.get('saves',[])).filter(okS);mgPref=cleanPrefs(store.get('mg',{}));store.set('mg',mgPref);
   archives=arr(store.get('archs',null)??(store.get('arch',null)?[store.get('arch',null)]:[])).filter(okS);
-  draft={...DEF,...(d.draft||store.get('char',{}))};
+  draft=cleanChar(d.draft||store.get('char',{}));
   tab=d.tab||'corpo';calM=d.calM||null;
   go(d.scr==='qte'?'treino':d.scr==='arena'?'vs':d.scr&&$(d.scr)?d.scr:'menu');
 }
