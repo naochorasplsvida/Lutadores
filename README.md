@@ -13,4 +13,4 @@ Abra `index.html` no navegador.
 - `versoes-antigas/`: cópias de versões anteriores em arquivo único, para abrir direto no navegador
 
 ## Versões
-Cada versão salva tem uma tag (v0.41, v0.44, v0.45). O histórico de commits guarda as mudanças entre elas.
+Cada versão é um commit no histórico (aba Commits): v0.41, v0.44 e v0.45. As versões antigas também estão em `versoes-antigas/`.
