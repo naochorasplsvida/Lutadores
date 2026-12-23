@@ -80,7 +80,13 @@ def luta(pg):
     check(pops>0,'luta: nenhum número de dano apareceu')
     check(pg.locator('#aFx > *').count()==0,'luta: sobrou coisa na arena depois do fim')
     how=pg.locator('#resHow').text_content() if not pg.locator('#result').is_hidden() else ''
-    pg.tap('#result .btn') if vis(pg,'#result .btn') else None
+    if how:
+        check(vis(pg,'#resStats') and pg.locator('#resStats .sr').count()>=5,'resultado: resumo das estatísticas não apareceu')
+        pg.tap('#resMore');check(tela(pg)=='stats','estatísticas: tela completa não abriu')
+        check(pg.locator('#statsBody .sc').count()>=5,'estatísticas: faltam blocos na tela completa')
+        check(pg.locator('#statsBody .rd').count()>=1,'estatísticas: desempenho por round vazio')
+        pg.tap('#stats .back');check(tela(pg)=='result','estatísticas: voltar não chegou no resultado')
+    pg.tap('#result .btn.main') if vis(pg,'#result .btn.main') else None
     return how
 
 BAD={'cfg':{'som':'sim','vol':'999','orient':'diagonal','crowd':42},'char':{'first':123,'skin':99},'mg':{'saco':{'time':999}},'fspd':'abc',
@@ -107,8 +113,14 @@ with sync_playwright() as p:
 d=os.path.dirname(alvo);motor=os.path.join(d,'js','motor-luta.js')
 src=motor if os.path.exists(motor) else alvo
 r=subprocess.run(['node','-e',f"""const fs=require('fs');const s=fs.readFileSync({json.dumps(src)},'utf8');const a=s.indexOf('/* ===== MOTOR DA LUTA (início)'),b=s.indexOf('/* ===== MOTOR DA LUTA (fim) ===== */');
-const C=new Function(s.slice(a,b)+';return Combat;')();let ko=0,N=200;for(let i=0;i<N;i++){{const S=C.create({{for:15,vel:15,res:15,tec:15,def:15}},{{for:15,vel:15,res:15,tec:15,def:15}});while(S.phase!=='done')C.step(S,16);if(S.how==='ko')ko++}}console.log(ko/N)"""],capture_output=True,text=True)
-check(r.returncode==0,'motor: não rodou no Node: '+r.stderr[:200])
+const C=new Function(s.slice(a,b)+';return Combat;')();let ko=0,N=200;for(let i=0;i<N;i++){{const S=C.create({{for:15,vel:15,res:15,tec:15,def:15}},{{for:15,vel:15,res:15,tec:15,def:15}});while(S.phase!=='done')C.step(S,16);if(S.how==='ko')ko++;
+  for(const f of [S.p,S.e]){{if(!f.stats)continue;const A=Object.values(f.stats.atk),o=f===S.p?S.e:S.p;
+    if(A.reduce((t,g)=>t+g.d,0)!==f.dmg)throw new Error('estatística: soma do dano por golpe diferente do dano total');
+    if(f.stats.rounds.reduce((t,x)=>t+(x?x.dmg:0),0)!==f.dmg)throw new Error('estatística: soma dos rounds diferente do dano total');
+    if(A.reduce((t,g)=>t+g.l,0)!==o.stats.taken)throw new Error('estatística: acertos diferente de golpes recebidos pelo outro');
+    if(A.reduce((t,g)=>t+g.b,0)!==o.stats.blocks)throw new Error('estatística: bloqueados diferente de bloqueios do outro');
+    if(f.stats.kds!==f.knockdowns)throw new Error('estatística: quedas não batem')}}}}console.log(ko/N)"""],capture_output=True,text=True)
+check(r.returncode==0,'motor: não rodou no Node (ou estatísticas não bateram): '+r.stderr[-300:])
 if r.returncode==0:print('[motor no Node] ok · nocautes em 200 lutas:',round(float(r.stdout)*100),'%')
 print(f'\n{oks} verificações ok, {len(falhas)} falhas')
 for f in falhas:print(' ✗',f)

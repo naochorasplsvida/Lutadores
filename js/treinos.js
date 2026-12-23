@@ -308,7 +308,7 @@ $('qte').addEventListener('pointerdown',e=>{
   const ab=e.target.closest('[data-act]');
   if(ab){e.preventDefault();ab.classList.add('on');Timers.set('qte',()=>ab.classList.remove('on'),150);return act(ab.dataset.act,evT(e))}
   if(e.target.closest('button'))return;
-  if(qMode==='corrida'){e.preventDefault();const r=$('runCv').getBoundingClientRect(),sd=e.clientX<r.left+r.width/2?'L':'R';Q._tap=[e.clientX-r.left,e.clientY-r.top];const res=runStep(sd,evT(e));tapZone(sd,res,Q._tap);Q._tap=null;return}
+  if(qMode==='corrida'){e.preventDefault();const r=$('runCv').getBoundingClientRect(),sd=e.clientX<r.left+r.width/2?'L':'R';Q._tap=[e.clientX-r.left,e.clientY-r.top];runStep(sd,evT(e));Q._tap=null;return}
   if(qMode==='esquiva'){e.preventDefault();const r=$('fpW').getBoundingClientRect();return act(e.clientX<r.left+r.width/2?'dl':'dr',evT(e))}
   if(qMode==='corda'){e.preventDefault();return qTap(evT(e))}
   if(!Q.ball)return;
@@ -318,7 +318,7 @@ $('qte').addEventListener('pointerdown',e=>{
 addEventListener('keydown',e=>{
   if(scr!=='qte'||!Q||Q.state!=='run'||e.repeat)return;
   const c=e.code,t=evT(e);
-  if(qMode==='corrida'){const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[c];if(k){e.preventDefault();tapZone(k,runStep(k,t))}else if(c==='KeyW'||c==='ArrowUp'||c==='Space'){e.preventDefault();const T=Q.tm;if(T&&T.water){Q._tap=[T.water.x,T.water.y];runStep('W',t);Q._tap=null}}return}
+  if(qMode==='corrida'){const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[c];if(k){e.preventDefault();runStep(k,t)}else if(c==='KeyW'||c==='ArrowUp'||c==='Space'){e.preventDefault();const T=Q.tm;if(T&&T.water){Q._tap=[T.water.x,T.water.y];runStep('W',t);Q._tap=null}}return}
   if(qMode==='esquiva'){const k={ArrowLeft:'dl',KeyA:'dl',ArrowRight:'dr',KeyD:'dr',ArrowDown:'duck',KeyS:'duck',Space:'block'}[c];if(k){e.preventDefault();act(k,t)}return}
   if(c==='Space'||c==='Enter'){e.preventDefault();qTap(t)}
 });
@@ -354,7 +354,6 @@ function qResume(){
 function leaveQte(){
   if(Q)cancelAnimationFrame(Q.raf);
   Timers.clear('qte');cancelAnimationFrame(swR);
-  document.querySelectorAll('#runW .rip').forEach(r=>r.remove());
   resetBeat();
   const atk=$('atk');if(atk){atk.style.display='none';atk.innerHTML=''}
   const bang=$('bang');if(bang)bang.style.display='none';

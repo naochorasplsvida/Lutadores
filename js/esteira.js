@@ -28,16 +28,25 @@ function treadmill(x,X,Y,L,off,inc,label,me){
   x.strokeStyle='#1d1d22';x.lineWidth=L*.014;x.beginPath();x.moveTo(L*.6,-L*.33);x.lineTo(L*.84,-L*.38);x.stroke();
   x.restore();
 }
-function drawTread(now){
-  const R=rcv();if(!R)return;const x=R.x,W=R.w,H=R.h;
+/* fundo parado (parede, janela, luz e chão): desenhado uma vez numa imagem guardada e só refeito quando a tela muda de tamanho */
+let TBG=null;
+function treadBg(W,H){
+  const d=Math.min(2,devicePixelRatio||1),key=W+'x'+H+'x'+d;if(TBG&&TBG.key===key)return TBG.c;
+  const c=document.createElement('canvas');c.width=Math.round(W*d);c.height=Math.round(H*d);const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d0910');g.addColorStop(.7,'#5a0e16');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.fillStyle='#6e2a33';x.fillRect(W*.05,H*.08,W*.9,H*.36);x.strokeStyle='#2e0711';x.lineWidth=6;x.strokeRect(W*.05,H*.08,W*.9,H*.36);
   x.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<5;i++){x.beginPath();x.moveTo(W*(.12+i*.2),H*.44);x.lineTo(W*(.2+i*.2),H*.08);x.lineTo(W*(.24+i*.2),H*.08);x.lineTo(W*(.16+i*.2),H*.44);x.fill()}
   x.fillStyle='#2f0710';x.fillRect(0,H*.62,W,H*.38);x.fillStyle='#280610';x.fillRect(0,H*.62,W,4);
+  TBG={key,c};return c;
+}
+function drawTread(now){
+  const R=rcv();if(!R)return;const x=R.x,W=R.w,H=R.h;
+  x.drawImage(treadBg(W,H),0,0,W,H);
   const T=Q.tm||{},L=Math.min(W*(W<H?.9:.62),H*1.05),u=Math.min(H*.36,L*.6);
   const inc=T.evt&&T.evt.k==='subida'&&now<T.evt.end?.09:0;
   /* esteira do rival (atrás) */
-  const L2=L*.74,X2=W>H?Math.max(6,W*.5-L*.58)+L*.75:W*.5-L2*.25,Y2=H*.62;
+  /* deitado: a esteira do rival vai um pouco mais para a direita (se couber) para o nome dela não ficar embaixo do seu painel */
+  const L2=L*.74,X1L=Math.max(6,W*.5-L*.58),X2=W>H?X1L+L*.75+Math.max(0,Math.min(L*.2,W-8-(X1L+L*.75+L2))):W*.5-L2*.25,Y2=H*.62;
   treadmill(x,X2,Y2,L2,(T.rbelt||0)*.74,inc,(T.rv||0).toFixed(1)+' km/h',0);
   x.save();x.translate(X2+L2*.42,Y2-L2*.03-Math.sin(inc)*L2*.42);x.rotate(-inc);sideRunner(x,u*.74,T.rph||0,T.rlook||COACH_LOOK(),0);x.restore();
   x.fillStyle='rgba(30,2,5,.75)';const nm=T.rname||'';x.font=`400 ${Math.max(12,Math.round(u*.11))}px "Russo One",Impact,sans-serif`;x.textAlign='center';
@@ -45,7 +54,12 @@ function drawTread(now){
   /* sua esteira (frente) */
   const X1=Math.max(6,W*.5-L*.58),Y1=H*.9;
   treadmill(x,X1,Y1,L,T.belt||0,inc,(T.v||0).toFixed(1)+' km/h',1);
-  x.save();x.translate(X1+L*.42,Y1-L*.03-Math.sin(inc)*L*.42);x.rotate(-inc);sideRunner(x,u,T.ph||0,{...game.char,shirt:null},now<(T.tired||0));x.restore();
+  x.save();x.translate(X1+L*.42,Y1-L*.03-Math.sin(inc)*L*.42);x.rotate(-inc);sideRunner(x,u,T.ph||0,T.look||{...game.char,shirt:null},now<(T.tired||0));
+  /* toque: uma poeirinha sai do pé que pisou (desenhada junto com a cena, quase sem custo) */
+  if(T.puffs&&T.puffs.length){T.puffs=T.puffs.filter(p=>now-p<260);x.fillStyle='#e8e1d4';
+    for(const p of T.puffs){const k=(now-p)/260;x.globalAlpha=.45*(1-k);x.beginPath();x.arc(-u*(.05+k*.16),-u*.02,u*(.025+k*.05),0,7);x.arc(u*(.04+k*.12),-u*.015,u*(.02+k*.04),0,7);x.fill()}
+    x.globalAlpha=1}
+  x.restore();
   /* garrafa de água no suporte */
   if(T.water&&now<T.water.until){const bx=X1+L*.78,by=Y1-L*.4-Math.sin(inc)*L*.78;T.water.x=bx;T.water.y=by;
     x.save();x.globalAlpha=.35+.25*Math.sin(now/90);x.fillStyle='#8ecbff';x.beginPath();x.arc(bx,by,L*.075,0,7);x.fill();x.restore();
@@ -58,9 +72,9 @@ function tmHud(now){
   const T=Q.tm,goal=T.goal;
   setT($('tmGoal'),goal.km?`Meta: ${kmF(goal.km)} km`:`Meta: correr mais em ${goal.s}s`);
   const ref=goal.km||Math.max(T.km,T.rkm,.05);
-  setW($('tmMe'),Math.min(100,T.km/ref*100));setW($('tmRiv'),Math.min(100,T.rkm/ref*100));
+  setS($('tmMe'),T.km/ref);setS($('tmRiv'),T.rkm/ref);
   setT($('tmMeT'),kmF(T.km)+' km');setT($('tmRivT'),kmF(T.rkm)+' km');setT($('tmRivN'),T.rname);
-  setW($('tmSt'),T.st);$('tmSt').classList.toggle('low',T.st<25);
+  setS($('tmSt'),T.st/100);$('tmSt').classList.toggle('low',T.st<25);
   const e=T.evt&&now<T.evt.end?T.evt:null,G=$('tmGauge');
   G.style.display=e&&e.k!=='subida'?'block':'none';
   if(e&&e.k!=='subida'){const z=e.k==='tiro'?[vComf()+4,24]:[5,9];$('tmZone').style.left=z[0]/24*100+'%';$('tmZone').style.width=(z[1]-z[0])/24*100+'%';$('tmNeedle').style.left=Math.min(100,T.v/24*100)+'%'}
@@ -76,7 +90,7 @@ function runBegin(now,d,sl){
   const look=r.aluna?{skin:rnd(SK.length),hair:9,hairC:rnd(5),beard:0,eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:0,shirt:pal2[rnd(pal2.length)],aluna:1}:COACH_LOOK();
   Q.tm={v:0,cad:0,last:null,lastT:0,steps:0,ph:0,rph:0,belt:0,rbelt:0,km:0,rkm:0,st:100,tired:0,
     rname:r.aluna?r.n+' (aluna)':r.n,rlook:look,rbase:[10.5,12.5,14.5][Q.p.dif]*(.95+Math.random()*.1),rv:0,
-    goal,evt:null,nextEvt:now+4000,water:null,nextWater:now+7000+rnd(3000),evRes:[],waters:0,wrong:0,beat:1000/1.7,lt:now,done:null};
+    goal,look:{...game.char,shirt:null},evt:null,nextEvt:now+4000,water:null,nextWater:now+7000+rnd(3000),evRes:[],waters:0,wrong:0,beat:1000/1.7,lt:now,done:null};
   Q.dur=goal.s?goal.s*1000:120000;
   $('tmVs').textContent=`Você x ${Q.tm.rname}`;resetBeat();
 }
@@ -114,18 +128,12 @@ function runTick(now){
   drawTread(now);tmHud(now);
 }
 function resetBeat(){const b=$('tmBeat');if(b)b.style.display='none';['tmbL','tmbR'].forEach(i=>{const e=$(i);if(e)e.classList.remove('on')})}
-/* efeito do toque: só uma onda no ponto tocado */
-function tapZone(side,res,pt){
-  if(res==='water'||!cfg.fx||!pt)return;
-  const w=$('runW'),r=document.createElement('i');r.className='rip';
-  r.style.left=pt[0]+'px';r.style.top=pt[1]+'px';w.append(r);Timers.set('qte',()=>r.remove(),460);
-}
 function runStep(side,t){
   const T=Q.tm;if(!T)return;
   if(T.water&&Q._tap){const d=Math.hypot(Q._tap[0]-T.water.x,Q._tap[1]-T.water.y);if(d<70){T.st=Math.min(100,T.st+35);T.waters++;T.water=null;T.nextWater=performance.now()+8000+rnd(4000);feedback('Hidratou!','+35 de fôlego','#8ecbff');sfx(70);return 'water'}}
   if(T.last===side){T.wrong++;Q.miss++;Q.combo=0;T.cad*=.8;feedback('Passo trocado!','Alterne esquerda e direita','var(--bad)');sfx(0);return 'bad'}
   const iv=(t-T.lastT)/1000;if(T.lastT&&iv>.07&&iv<1.3){const c=1/iv;T.cad=T.cad?T.cad*.6+c*.4:c;T.int=iv*1000}
-  T.last=side;T.lastT=t;T.steps++;return 'ok';
+  T.last=side;T.lastT=t;T.steps++;(T.puffs||(T.puffs=[])).push(performance.now());if(T.puffs.length>3)T.puffs.shift();return 'ok';
 }
 function runResult(){
   const T=Q.tm,win=T.done?T.done.win:T.km>T.rkm;

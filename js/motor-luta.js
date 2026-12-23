@@ -57,9 +57,12 @@ const Combat=(()=>{
   }
 
   /* ---------- estado da luta ---------- */
+  /* estatísticas de cada lutador: t = golpes tentados, l = acertos limpos, b = bloqueados pelo outro, d = dano causado */
+  const newStats=()=>({atk:{jab:{t:0,l:0,b:0,d:0},cross:{t:0,l:0,b:0,d:0},kick:{t:0,l:0,b:0,d:0}},taken:0,dmgTaken:0,dodges:0,dodgeFails:0,blocks:0,perfect:0,crits:0,kds:0,rounds:[]});
+  const roundStats=(S,f)=>f.stats.rounds[S.round-1]||(f.stats.rounds[S.round-1]={dmg:0,landed:0,thrown:0});
   function makeFighter(st,side){
     const hpMax=maxHp(st),stMax=maxStamina(st);
-    return{s:st,side,hp:hpMax,hpMax,stMax,st:stMax,state:'idle',next:0,until:0,atk:null,react:null,pose:'idle',dmg:0,lungeUntil:0,hitUntil:0,knockdowns:0,stAcc:0};
+    return{s:st,side,hp:hpMax,hpMax,stMax,st:stMax,state:'idle',next:0,until:0,atk:null,react:null,pose:'idle',dmg:0,lungeUntil:0,hitUntil:0,knockdowns:0,stAcc:0,stats:newStats()};
   }
   function create(statsA,statsB,opts={}){
     const rng=opts.rng||Math.random;
@@ -82,6 +85,7 @@ const Combat=(()=>{
     const a=ATTACKS[kind],cost=attackCost(kind,att.s);
     spend(att,cost);att.state='atk';att.pose='idle';
     att.atk={k:kind,impact:S.T+a.windup,end:S.T+a.windup+a.recover,hit:0,pw:att.st/att.stMax};
+    att.stats.atk[kind].t++;roundStats(S,att).thrown++;
     S.emit('attack',{f:att,kind,cost});
     /* quem vai apanhar decide se defende ou esquiva quando vê o golpe vindo */
     if(def.state!=='idle'&&def.state!=='rec')return;
@@ -101,9 +105,10 @@ const Combat=(()=>{
     let failedDodge=false;
     if(def.react==='dodge'&&def.state==='react'){
       if(S.rng()<dodgeSuccess(def.s,att.s,def.st/def.stMax)){
+        def.stats.dodges++;
         const whiff=Math.min(3,att.st);spend(att,whiff);S.emit('dodge',{f:def,attacker:att,whiff});return;
       }
-      failedDodge=true;
+      failedDodge=true;def.stats.dodgeFails++;
     }
     let dmg=rawDamage(att.s,def.s,kind,{level:S.level,attackerPower:att.atk.pw,defenderStamina:def.st/def.stMax,failedDodge},S.rng);
     const crit=S.rng()<critChance(att.s,def.s);
@@ -124,12 +129,15 @@ const Combat=(()=>{
       def.hitUntil=S.T+180;
       if(def.state!=='atk'){def.state='hurt';def.until=S.T+230;def.pose='idle'}
     }
+    const A=att.stats.atk[kind],R=roundStats(S,att);A.d+=dmg;R.dmg+=dmg;def.stats.dmgTaken+=dmg;
+    if(blocked){A.b++;def.stats.blocks++;if(perfect)def.stats.perfect++}
+    else{A.l++;R.landed++;def.stats.taken++;if(crit)att.stats.crits++}
     S.emit('hit',{f:def,attacker:att,dmg,crit,blocked,perfect,failedDodge,staminaLoss});
     if(def.hp<=0)return knockout(S,def,att);
     if(!blocked&&def.st<def.stMax*.2&&S.phase==='fight'&&S.rng()<knockdownChance(dmg))knockdown(S,def,att);
   }
   function knockdown(S,f,other){
-    f.state='kd';f.atk=null;f.react=null;f.pose='idle';f.kdStart=S.T;f.until=S.T+KNOCKDOWN_MS;f.knockdowns++;f.kdCount=0;
+    f.state='kd';f.atk=null;f.react=null;f.pose='idle';f.kdStart=S.T;f.until=S.T+KNOCKDOWN_MS;f.knockdowns++;f.stats.kds++;f.kdCount=0;
     other.next=Math.max(other.next,f.until+700);
     S.emit('knockdown',{f,attacker:other});
   }
@@ -141,6 +149,7 @@ const Combat=(()=>{
     f.state='rec';f.next=S.T+300;S.emit('getup',{f});
   }
   function knockout(S,loser,winner){
+    roundStats(S,S.p);roundStats(S,S.e);
     loser.state='ko';winner.state='idle';winner.atk=null;S.phase='end';S.pt=3200;S.how='ko';S.winner=winner;
     S.emit('ko',{f:loser,winner});
   }
@@ -161,6 +170,7 @@ const Combat=(()=>{
     if(S.T>=f.next)startAttack(S,f,other);
   }
   function endRound(S){
+    roundStats(S,S.p);roundStats(S,S.e);
     for(const f of [S.p,S.e]){f.state='idle';f.atk=null;f.react=null;f.pose='idle';f.next=S.T+4500+Math.floor(S.rng()*500)}
     if(S.round<ROUNDS){
       S.phase='break';S.pt=4000;

@@ -14,19 +14,20 @@ function fan(x,y,s,k,c){
   const hx=k==='tk'?6:0;
   return `<g class="cw ${k}" style="animation-delay:-${(Math.random()*.6).toFixed(2)}s">${body}${arms}${head(hx,-78)}</g>`;
 }
-/* A: quem comemora/bate palma vai para camadas que pulam inteiras (A.a e A.b, fora de compasso); o resto fica parado na cena */
-function crowdRow(y,s,gap,c,seed,A){
-  let h='',n=0;const kinds=['ch','ch','cl','w','w','tk','ph'];
+/* quem comemora/bate palma vai para a camada que pula (A.j); o resto fica parado (A.s).
+   Cada fileira tem as suas duas camadas, na ordem de trás para a frente, para ninguém de trás passar por cima de quem está na frente */
+function crowdRow(y,s,gap,c,seed){
+  const A={s:'',j:''},kinds=['ch','ch','cl','w','w','tk','ph'];
   for(let x=20+seed;x<2400;x+=gap*(0.85+Math.random()*.3)){const k=kinds[rnd(kinds.length)],f=fan(x,y,s,k,c);
-    if(A&&(k==='ch'||k==='cl'))A[n++%2?'b':'a']+=f;else h+=f}
-  return h;
+    if(k==='ch'||k==='cl')A.j+=f;else A.s+=f}
+  return A;
 }
 function arenaScene(){
-  const CA={a:'',b:''},FA={a:'',b:''};
+  const R1=crowdRow(270,.5,52,'#2a060c',0),R2=crowdRow(362,.62,62,'#33080f',20),R3=crowdRow(462,.76,74,'#3d0a12',8),RF=crowdRow(830,1.55,150,'#0a0102',0);
   const back=`<rect width="2400" height="800" fill="#140205"/>
   ${[...Array(40)].map((_,i)=>`<circle cx="${30+i*60}" cy="40" r="5" fill="#ffc93c" opacity="${.25+Math.random()*.4}"/>`).join('')}
   <rect y="230" width="2400" height="40" fill="#1c0307"/><rect y="320" width="2400" height="40" fill="#22040a"/><rect y="420" width="2400" height="40" fill="#28050c"/>
-  ${crowdRow(270,.5,52,'#2a060c',0,CA)}${crowdRow(362,.62,62,'#33080f',20,CA)}${crowdRow(462,.76,74,'#3d0a12',8,CA)}`;
+  ${R1.s}`;
   const ring=`<polygon points="1020,0 1180,0 1500,620 760,620" fill="#fff" opacity=".05"/><polygon points="1220,0 1380,0 1640,620 900,620" fill="#fff" opacity=".04"/>
   <rect x="628" y="300" width="24" height="245" fill="#1d1d22"/><rect x="1748" y="300" width="24" height="245" fill="#1d1d22"/>
   ${[432,462,492].map((y,i)=>`<path d="M640 ${y}H1760" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="5" opacity=".6"/>`).join('')}
@@ -41,8 +42,9 @@ function arenaScene(){
   const fr=`<rect x="388" y="300" width="26" height="420" fill="#1d1d22"/><rect x="1986" y="300" width="26" height="420" fill="#1d1d22"/>
   <rect x="384" y="296" width="34" height="60" rx="6" fill="#c81d25"/><rect x="1982" y="296" width="34" height="60" rx="6" fill="#1d4ed8"/>
   ${[520,570,620].map((y,i)=>`<path d="M400 ${y}H2000" stroke="${i===1?'#c81d25':'#e8e1d4'}" stroke-width="7" opacity=".7"/>`).join('')}
-  ${crowdRow(830,1.55,150,'#0a0102',0,FA)}`;
-  $('arBack').innerHTML=back;$('arRing').innerHTML=ring;$('arFront').innerHTML=fr;$('arCA').innerHTML=CA.a;$('arCB').innerHTML=CA.b;$('arFA').innerHTML=FA.a+FA.b;
+  ${RF.s}`;
+  $('arBack').innerHTML=back;$('arC1').innerHTML=R1.j;$('arS2').innerHTML=R2.s;$('arC2').innerHTML=R2.j;$('arS3').innerHTML=R3.s;$('arC3').innerHTML=R3.j;
+  $('arRing').innerHTML=ring;$('arFront').innerHTML=fr;$('arFA').innerHTML=RF.j;
 }
 const poses=c=>`<div class="pi">${fighter(c)}</div><div class="pj">${fighter(c,'punch')}</div><div class="pc">${fighter(c,'punchL')}</div><div class="pk">${fighter(c,'kick')}</div><div class="pbk">${fighter(c,'block')}</div>`;
 const validSpeed=v=>[1,2,4].includes(+v)?+v:1;
@@ -175,7 +177,7 @@ function drawF(f){
 }
 /* só mexe na tela quando o valor muda: evita refazer o layout 60 vezes por segundo */
 const setS=(el,v)=>{v=`scaleX(${Math.max(0,Math.min(1,v)).toFixed(2)})`;if(el.style.transform!==v)el.style.transform=v};
-const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v},setW=(el,v)=>{v=v.toFixed(1)+'%';if(el.style.width!==v)el.style.width=v};
+const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v};
 function hud(){
   [['P',F.p],['E',F.e]].forEach(([k,f])=>{
     const h=f.hp/f.hpMax*100;setS($('hp'+k),h/100);$('hp'+k).classList.toggle('low',h<30);
@@ -262,8 +264,9 @@ function leaveArena(){
 function finishFight(){
   const win=F.winner===F.p,opp=game.next.opp,r=F.round;
   const how=F.how==='ko'?`por nocaute no ${r}º round`:`por decisão dos juízes (${F.p.dmg} x ${F.e.dmg} de dano)`;
+  const stats={p:F.p.stats,e:F.e.stats,rounds:r,how:F.how};
   leaveArena();
-  game.last={win,opp:full(opp),oppLook:opp,how};
+  game.last={win,opp:full(opp),oppLook:opp,how,stats};
   win?(game.w++,game.streak++):(game.l++,game.streak=0);
   game.day=game.next.day+1;
   schedule();persist();addSave('auto-fim');

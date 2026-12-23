@@ -1,6 +1,6 @@
 /* Telas: menu, criação, carreira, prévia da luta, resultado, calendário e saves */
 /* ---------- telas ---------- */
-const NEED=['hub','treino','qte','vs','arena','result','cal','social','saves'];
+const NEED=['hub','treino','qte','vs','arena','result','stats','cal','social','saves'];
 function go(s){
   if(NEED.includes(s)&&!game&&s!=='saves')s='menu';
   /* saiu da luta ou do treino por qualquer caminho: limpa tudo daquele modo */
@@ -11,7 +11,7 @@ function go(s){
   document.querySelectorAll('.scr').forEach(el=>el.hidden=el.id!==s);
   ({menu:()=>{const src=game||saves[0]?.game||archives[0]?.game,has=!!src;$('menuFighter').innerHTML=fighter(src?src.char:DEF);$('cont').hidden=!has;$('play').classList.toggle('main',!has)},
     criar:()=>{$('fFirst').value=draft.first;$('fLast').value=draft.last;$('err').textContent='';drawCreator()},
-    hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
+    hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,stats:drawStats,cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
 }
 
 function drawCreator(){
@@ -82,6 +82,48 @@ function drawResult(){
   $('resHow').textContent=`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`;
   $('resRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas · Jogo salvo automaticamente`;
   $('resNext').textContent=`Próxima luta em ${left()} dias contra ${full(game.next.opp)}.`;
+  const st=fightStats(r);
+  $('resStats').innerHTML=st?statHead(r)+[
+    statRow('Dano causado',st.p.dmg,st.e.dmg,1),
+    statRow('Golpes acertados',`${st.p.landed}/${st.p.thrown}`,`${st.e.landed}/${st.e.thrown}`,1,st.p.landed,st.e.landed),
+    statRow('Críticos',st.p.crits,st.e.crits,1),
+    statRow('Quedas',st.p.kds,st.e.kds,-1)].join(''):'';
+  $('resStats').hidden=$('resMore').hidden=!st;
+}
+/* ---------- estatísticas da luta ---------- */
+const ATK_NAMES=[['jab','Jab'],['cross','Direto'],['kick','Chute']];
+/* junta os números de um lutador; devolve null se o save for de uma versão sem estatísticas */
+function fightStats(r){
+  const S=r&&r.stats;if(!S||!S.p||!S.e||!S.p.atk||!S.e.atk)return null;
+  const sum=x=>{const a=ATK_NAMES.map(([k])=>x.atk[k]||{t:0,l:0,b:0,d:0}),n=v=>+v||0;
+    return{dmg:a.reduce((t,g)=>t+n(g.d),0),landed:a.reduce((t,g)=>t+n(g.l),0),blockedBy:a.reduce((t,g)=>t+n(g.b),0),thrown:a.reduce((t,g)=>t+n(g.t),0),
+      crits:n(x.crits),kds:n(x.kds),taken:n(x.taken),dmgTaken:n(x.dmgTaken),dodges:n(x.dodges),dodgeFails:n(x.dodgeFails),blocks:n(x.blocks),perfect:n(x.perfect)}};
+  return{p:sum(S.p),e:sum(S.e)};
+}
+/* uma linha "você | nome | oponente"; better 1 = maior é melhor, -1 = menor é melhor; va/vb = números para comparar quando o texto não é número */
+function statRow(label,a,b,better,va=a,vb=b){
+  const w=better&&va!==vb?((va>vb)===(better>0)?'a':'b'):'';
+  return `<div class="sr"><b class="${w==='a'?'w':''}">${a}</b><span>${label}</span><b class="${w==='b'?'w':''}">${b}</b></div>`;
+}
+const statHead=r=>`<div class="sr sh"><b>Você</b><span></span><b>${esc((r.oppLook&&r.oppLook.first)||r.opp)}</b></div>`;
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+function drawStats(){
+  const r=game.last,st=fightStats(r);if(!st)return go('result');
+  const S=r.stats,P=S.p,E=S.e,g=(x,k)=>x.atk[k]||{t:0,l:0,b:0,d:0};
+  const card=(t,rows,note)=>`<div class="card sc"><h3>${t}</h3>${statHead(r)}${rows.join('')}${note?`<p class="note">${note}</p>`:''}</div>`;
+  const rounds=[];const nR=Math.max(1,Math.min(3,+S.rounds||1));
+  for(let i=0;i<nR;i++){const a=(P.rounds||[])[i]||{},b=(E.rounds||[])[i]||{},da=+a.dmg||0,db=+b.dmg||0;
+    const lastKo=S.how==='ko'&&i===nR-1;
+    rounds.push(`<div class="rd"><div class="rdh"><b>Round ${i+1}</b><span class="tag${(lastKo?r.win:da>db)?' m':''}">${lastKo?(r.win?'Você nocauteou':'Você foi nocauteado'):da===db?'Empate':da>db?'Seu round':'Round do rival'}</span></div>`
+      +statRow('Dano',da,db,1)+statRow('Acertos',`${+a.landed||0}/${+a.thrown||0}`,`${+b.landed||0}/${+b.thrown||0}`,1,+a.landed||0,+b.landed||0)+'</div>')}
+  $('statsBody').innerHTML=`<div class="card sc top1"><h3>${r.win?'Vitória':'Derrota'}</h3><p>${esc(`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`)}</p></div>`
+    +card('Dano por golpe',ATK_NAMES.map(([k,n])=>statRow(n,`${g(P,k).d}<small>${g(P,k).l}/${g(P,k).t}</small>`,`${g(E,k).d}<small>${g(E,k).l}/${g(E,k).t}</small>`,1,g(P,k).d,g(E,k).d)),'Número grande: dano causado. Embaixo: acertos / golpes tentados.')
+    +card('Ataque',[statRow('Golpes acertados',st.p.landed,st.e.landed,1),statRow('Precisão',pct(st.p.landed,st.p.thrown),pct(st.e.landed,st.e.thrown),1,st.p.landed/(st.p.thrown||1),st.e.landed/(st.e.thrown||1)),
+      statRow('Golpes tentados',st.p.thrown,st.e.thrown,0),statRow('Defendidos pelo rival',st.p.blockedBy,st.e.blockedBy,-1),statRow('Críticos',st.p.crits,st.e.crits,1)])
+    +card('Defesa',[statRow('Golpes recebidos',st.p.taken,st.e.taken,-1),statRow('Dano recebido',st.p.dmgTaken,st.e.dmgTaken,-1),statRow('Esquivas bem-sucedidas',st.p.dodges,st.e.dodges,1),
+      statRow('Esquivas que falharam',st.p.dodgeFails,st.e.dodgeFails,-1),statRow('Bloqueios',st.p.blocks,st.e.blocks,1),statRow('Defesas perfeitas',st.p.perfect,st.e.perfect,1),statRow('Quedas',st.p.kds,st.e.kds,-1)])
+    +`<div class="card sc"><h3>Desempenho por round</h3>${statHead(r)}${rounds.join('')}</div>`;
+  $('statsBody').scrollTop=0;
 }
 
 function drawCal(){

@@ -24,7 +24,7 @@
     <button class="btn" id="menuSaves">Saves</button>
     <button class="btn" data-go="config">Configurações</button>
   </nav>
-  <div class="ver">Versão 0.46</div>
+  <div class="ver">Versão 0.47</div>
 </section>
 
 <!-- CRIAR PERSONAGEM -->
@@ -118,7 +118,7 @@
 <section class="scr" id="arena">
   <div class="ar" id="ar">
     <svg class="scene" id="arBack" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-    <svg class="scene cwa" id="arCA" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene cwa b" id="arCB" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <svg class="scene cwa" id="arC1" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene" id="arS2" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene cwa b" id="arC2" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene" id="arS3" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg class="scene cwa" id="arC3" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <svg class="scene" id="arRing" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <div class="ff pl" id="fP" data-pose="idle"></div>
     <div class="ff en" id="fE" data-pose="idle"></div>
@@ -135,7 +135,13 @@
 </section>
 
 <!-- RESULTADO -->
-<section class="scr" id="result"><h1 id="resTitle"></h1><div class="fig" id="resFig"></div><p id="resHow"></p><p class="lbl" id="resRec"></p><p class="lbl" id="resNext"></p><button class="btn main" data-go="hub">Continuar</button></section>
+<section class="scr" id="result"><h1 id="resTitle"></h1><div class="fig" id="resFig"></div><p id="resHow"></p><p class="lbl" id="resRec"></p><p class="lbl" id="resNext"></p><div class="rst" id="resStats" hidden></div><button class="btn" id="resMore" data-go="stats" hidden>Estatísticas completas</button><button class="btn main" data-go="hub">Continuar</button></section>
+
+<!-- ESTATÍSTICAS DA LUTA -->
+<section class="scr" id="stats">
+  <div class="top"><button class="back" data-go="result" aria-label="Voltar">‹</button><h2>Estatísticas da luta</h2></div>
+  <div class="page" id="statsBody"></div>
+</section>
 
 <!-- CALENDÁRIO -->
 <section class="scr" id="cal">

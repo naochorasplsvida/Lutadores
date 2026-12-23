@@ -20,6 +20,7 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.47',i:['Fim da luta: resumo das estatísticas (dano, acertos, críticos e quedas) e o botão Estatísticas completas, com dano por golpe, ataque, defesa e desempenho por round','Corrida na esteira mais leve: o fundo é desenhado uma vez só, as barras não refazem o layout e a onda do toque virou uma poeirinha no pé','Plateia: quem comemora não passa mais por cima dos celulares de quem está na fileira da frente','Corrida deitado: o nome do rival não fica mais embaixo do seu painel de velocidade']},
   {v:'Versão 0.46',i:['Corrida na esteira: o desafio (TIRO, DESACELERA, SUBIDA) aparece abaixo do placar, sem cobrir nada','Corrida na esteira: saíram as áreas laterais, as setas e o aviso do pé; na SUBIDA fica só um indicador pequeno de qual pé tocar no compasso']},
   {v:'Versão 0.45',i:['Por dentro: o jogo foi dividido em arquivos (estrutura, visual e uma parte para cada sistema: luta, treinos, telas, configurações) e passou a ter uma bateria de testes automáticos']},
   {v:'Versão 0.44',i:['Por dentro: ao sair da luta ou de um treino, loops, timers, sons e efeitos daquele modo são cancelados todos juntos']},
