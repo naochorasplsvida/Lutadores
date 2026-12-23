@@ -197,7 +197,7 @@ function aLoop(now){
   Combat.step(F,dt);
   if(!F)return;/* a luta terminou e já foi para a tela de resultado */
   drawF(F.p);drawF(F.e);hud();
-  if(now>=F.chatAt){chat(now);F.chatAt=now+2000+Math.random()*1800}
+  if(now>=F.chatAt){chat(now);F.chatAt=now+CHAT_GAP[0]+Math.random()*(CHAT_GAP[1]-CHAT_GAP[0])}
   F.raf=requestAnimationFrame(aLoop);
 }
 /* comentários da plateia nos balões */
@@ -212,9 +212,11 @@ const CH={
   slow:['Acordem aí!','Bate logo!','Tão dançando ou lutando?','Zzz...','Menos conversa, mais soco!','Não vim aqui para isso'],
   gen:['Derruba ele!','Vai, vai, vai!','Acaba com ele!','Guarda alta!','Mexe essa cintura!','Usa o jab!','Mira no queixo!','Chuta, chuta!','Que luta boa!','Não para não!','Pressiona!','Cuidado com o contra-ataque!','Isso que é luta!','Vamos logo, {n}!','Vai, {n}!','Eu apostei em você, {n}!','Levanta essa guarda, {n}!','{n}, você consegue!','Mostra quem manda, {n}!','{n} tá voando hoje!','Que isso, {n}!']
 };
+/* balões da torcida: quanto tempo cada um fica (ms), intervalo entre um e outro (ms) e quantos ao mesmo tempo */
+const CHAT_DUR=3500,CHAT_GAP=[4000,7000],CHAT_MAX=2;
 function chat(now){
   if(!cfg.chat||cfg.crowd==='off')return;
-  if(F.phase==='end'||$('aFx').querySelectorAll('.bub').length>=3)return;
+  if(F.phase==='end'||$('aFx').querySelectorAll('.bub').length>=CHAT_MAX)return;
   if(!F.geo)arenaGeo();const G=F.geo,arR=$('ar').getBoundingClientRect();
   /* posições da plateia: medidas uma vez por luta (a plateia não sai do lugar) */
   if(!G.crowd)G.crowd=[...$('ar').querySelectorAll('.scene:not(.front) .cw')].map(g=>{const r=g.getBoundingClientRect();return{g,x:r.left-arR.left+r.width/2,y:r.top-arR.top}}).filter(c=>c.y>G.H*.2&&c.x>40&&c.x<G.W-40);
@@ -234,9 +236,9 @@ function chat(now){
   else if(F.T-F.lastHit>4000)list=CH.slow;
   else list=CH.gen;
   const t=pick(list).replace('{n}',who.name).replace('{w}',weak.name);
-  const dur=6000,b=document.createElement('div');
+  const dur=CHAT_DUR,b=document.createElement('div');
   b.className='bub';b.textContent=t;b.style.animation='none';b.style.left='-999px';b.style.top='0';$('aFx').append(b);
-  const bw=b.offsetWidth,bh=b.offsetHeight;
+  const bw=b.offsetWidth,bh=b.offsetHeight;b.style.width=bw+'px'; /* trava a largura medida: perto da borda o texto quebraria diferente */
   /* área proibida: em volta dos lutadores, a parte de cima (vida, relógio) e os outros balões */
   const pad=(r,m)=>({l:r.left-m,r:r.right+m,t:r.top-m,b:r.bottom+m});
   F.bubs=(F.bubs||[]).filter(x=>x.until>now);
@@ -252,7 +254,8 @@ function chat(now){
     return br.l>4&&br.r<G.W-4&&!block.some(x=>hit(br,x))});
   if(!c){b.remove();return}
   b.style.left=c.x+'px';b.style.top=(c.y-4)+'px';
-  F.bubs.push({r:pad(br,8),until:now+dur});
+  /* br já está no formato l/r/t/b: antes passava por pad(), que espera left/right/top/bottom, e virava NaN (os balões nunca se enxergavam) */
+  F.bubs.push({r:{l:br.l-8,r:br.r+8,t:br.t-8,b:br.b+8},until:now+dur});
   b.style.animation='';b.style.animationDuration=dur+'ms';
   c.g.dataset.on=1;Timers.set('fight',()=>{b.remove();delete c.g.dataset.on},dur);
 }

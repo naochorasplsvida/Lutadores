@@ -91,13 +91,14 @@ def luta(pg):
     if vis(pg,'#cfgBack'):pg.tap('#cfgBack')
     pg.evaluate("cfg.crowd='anim';cfg.chat=true;store.set('cfg',cfg);applyCfg()")  # a passada pelas configurações deixa 'Sem torcida' marcado
     pg.tap('#goFight');check(tela(pg)=='vs','luta: prévia não abriu');pg.tap('#fight')
-    pg.evaluate("window.__bub=0;new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('bub'))setTimeout(()=>{if(n.isConnected)window.__bub++},100)}))).observe(document.getElementById('aFx'),{childList:true})")
+    pg.evaluate("window.__bub=0;new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('bub'))setTimeout(()=>{if(!n.isConnected)return;window.__bub++;const a=n.getBoundingClientRect();for(const o of document.querySelectorAll('#aFx .bub'))if(o!==n){const c=o.getBoundingClientRect();if(a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top)window.__over=(window.__over||0)+1}},100)}))).observe(document.getElementById('aFx'),{childList:true})")
     t0=time.time();pops=0
     while time.time()-t0<150 and pg.locator('#result').is_hidden():
         pops=max(pops,pg.locator('#aFx .pop').count());pg.wait_for_timeout(400)
     check(not pg.locator('#result').is_hidden(),'luta: não terminou em 150 s')
     check(pops>0,'luta: nenhum número de dano apareceu')
     check(pg.evaluate("window.__bub")>0,'luta: nenhum balão da torcida apareceu')
+    check(not pg.evaluate("window.__over||0"),'luta: balões da torcida se sobrepondo')
     check(pg.locator('#aFx > *').count()==0,'luta: sobrou coisa na arena depois do fim')
     how=pg.locator('#resHow').text_content() if not pg.locator('#result').is_hidden() else ''
     if how:
