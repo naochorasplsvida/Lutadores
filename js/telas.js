@@ -24,9 +24,32 @@ function drawCreator(){
   $('opts').innerHTML={
     corpo:sw('skin',SK,'Tom de pele')+sw('eyes',EY,'Cor dos olhos'),
     cabelo:ch('hair',HS,'Estilo do cabelo')+sw('hairC',HC,'Cor do cabelo')+ch('beard',BD,'Barba'),
-    roupa:sw('shorts',CL,'Cor do calção')+sw('gloves',CL,'Cor das luvas')
+    roupa:sw('shorts',CL,'Cor do calção')+sw('gloves',CL,'Cor das luvas'),
+    fisico:fisicoOpts(),
+    estilo:`<div class="row"><p>Personalidade na luta</p><p class="hint">Muda como o seu lutador age nas lutas. Depois de criar, não dá para trocar.</p>${styleList(draft.style)}</div>`
   }[tab];
 }
+/* aba Físico: categoria e, dentro da faixa dela, altura e peso */
+function fisicoOpts(){
+  const R=Combat.CLASSES[draft.cls],info=CLS_INFO.find(x=>x[0]===draft.cls);
+  return `<div class="row"><p>Categoria de peso</p><div class="chips">${CLS_INFO.map(([k,n])=>`<button class="chip${draft.cls===k?' on':''}" data-cls="${k}" aria-pressed="${draft.cls===k}">${n}</button>`).join('')}</div>
+    <p class="hint">${info[2]} Faixa: ${R.kg[0]} a ${R.kg[1]} kg.</p></div>
+    <div class="row"><p>Altura: <b id="vCm">${(draft.cm/100).toFixed(2).replace('.',',')} m</b></p><input type="range" class="rng" id="fCm" min="${R.cm[0]}" max="${R.cm[1]}" step="1" value="${draft.cm}" aria-label="Altura em centímetros"></div>
+    <div class="row"><p>Peso: <b id="vKg">${draft.kg} kg</b></p><input type="range" class="rng" id="fKg" min="${R.kg[0]}" max="${R.kg[1]}" step="1" value="${draft.kg}" aria-label="Peso em quilos"></div>
+    <p class="hint">Mais pesado: bate mais forte e aguenta mais, mas cansa mais e fica mais lento. Mais alto: golpes um pouco mais fortes, mas vira um alvo maior. Os rivais são sempre da sua categoria.</p>`;
+}
+const styleList=sel=>`<div class="stl">${STYLE_INFO.map(([k,n,d])=>`<button class="sto${sel===k?' on':''}" data-style="${k}" aria-pressed="${sel===k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>`;
+/* troca de categoria: mantém a posição relativa do peso e da altura dentro da faixa nova */
+function setCls(k){
+  const A=Combat.CLASSES[draft.cls],B=Combat.CLASSES[k];if(!B)return;
+  const map=(v,a,b)=>Math.round(b[0]+(Math.min(a[1],Math.max(a[0],v))-a[0])/(a[1]-a[0])*(b[1]-b[0]));
+  draft.kg=map(draft.kg,A.kg,B.kg);draft.cm=map(draft.cm,A.cm,B.cm);draft.cls=k;
+}
+/* janela para personagens criados antes das personalidades */
+let pickSel=null;
+function openPick(){pickSel=null;$('pickList').innerHTML=styleList(null);$('pickOk').disabled=true;$('pickOv').hidden=false}
+function choosePick(k){pickSel=k;$('pickList').innerHTML=styleList(k);$('pickOk').disabled=false}
+function closePick(style){game.char.style=style;persist();$('pickOv').hidden=true;drawHub();toast(`Personalidade: ${styleName(style)}`)}
 
 const statRows=st=>Object.keys(ST).map(k=>`<div class="stat"><span>${ST[k]}</span><div class="bar"><i style="width:${Math.min(100,st[k]*2)}%"></i></div><b>${st[k]}</b></div>`).join('');
 const left=()=>game.next.day-game.day;
@@ -37,9 +60,11 @@ function drawHub(){
   $('hubFig').innerHTML=fighter(game.char);
   $('hubName').textContent=full(game.char);
   $('hubRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas`;
+  $('hubBody').textContent=`${bodyTxt(game.char)} · ${game.char.style?styleName(game.char.style):'Sem personalidade'}`;
   $('hubStats').innerHTML=statRows(game.stats);
-  $('hubPow').innerHTML=`Poder total: <b>${pow(game.stats)}</b>`;
+  $('hubPow').innerHTML=`Poder total: <b>${pow(game.stats)}</b><br>Dinheiro: <b>${brl(game.money)}</b>`;
   const n=game.next,o=n.opp,l=left();
+  if(!game.char.style&&$('pickOv').hidden)openPick();
   $('goTxt').textContent=l>0?'Ir direto para a luta':'Ir para a luta';
   $('goSub').textContent=`vs ${full(o)} · ${l>0?`em ${l} ${l===1?'dia':'dias'}`:'hoje'} · ${n.hour}`;
 }
@@ -67,11 +92,12 @@ function drawVs(){
     <div><span class="lbl">Dia e hora</span><b>${fmt(n.day)} · ${n.hour}</b></div>
     <div><span class="lbl">Público</span><b>${n.crowd.toLocaleString('pt-BR')} pessoas</b></div>
     <div><span class="lbl">Hype</span><div class="hype" aria-label="Hype ${n.hype} de 5">${[0,1,2,3,4].map(i=>`<i style="${i<n.hype?'background:'+HYPE[n.hype-1]:''}"></i>`).join('')}</div></div>
-    <div><span class="lbl">Dificuldade</span><b style="color:${dc}">${dn}</b></div>`;
+    <div><span class="lbl">Dificuldade</span><b style="color:${dc}">${dn}</b></div>
+    <div><span class="lbl">Cachê</span><b>${brl(purse(n,0,0))} a ${brl(purse(n,1,1))}</b></div>`;
   $('vsRing').innerHTML=`
-    <div class="side"><div class="f">${fighter(game.char)}</div><b>${esc(full(game.char))}</b><span>Poder ${pow(game.stats)}</span></div>
+    <div class="side"><div class="f">${fighter(game.char)}</div><b>${esc(full(game.char))}</b><span>Poder ${pow(game.stats)}</span><small>${clsName(game.char.cls)}</small><small>${sizeTxt(game.char)}</small><small class="sty">${styleName(game.char.style)}</small></div>
     <div class="x">X</div>
-    <div class="side"><div class="f mir">${fighter(o)}</div><b>${esc(full(o))}</b><span>Poder ${pow(o.stats)}</span></div>`;
+    <div class="side"><div class="f mir">${fighter(o)}</div><b>${esc(full(o))}</b><span>Poder ${pow(o.stats)}</span><small>${clsName(o.cls)}</small><small>${sizeTxt(o)}</small><small class="sty">${styleName(o.style)}</small></div>`;
 }
 
 function drawResult(){
@@ -81,6 +107,7 @@ function drawResult(){
   $('resFig').innerHTML=fighter(game.char);
   $('resHow').textContent=`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`;
   $('resRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas · Jogo salvo automaticamente`;
+  $('resPurse').innerHTML=Number.isFinite(+r.purse)?`Cachê da luta: <b>${brl(r.purse)}</b> · Total: ${brl(game.money)}`:'';
   $('resNext').textContent=`Próxima luta em ${left()} dias contra ${full(game.next.opp)}.`;
   const st=fightStats(r);
   $('resStats').innerHTML=st?statHead(r)+[

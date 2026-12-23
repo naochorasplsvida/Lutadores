@@ -7,10 +7,15 @@ const monthStart=(y,m)=>y*365+MD.slice(0,m).reduce((a,b)=>a+b,0);
 /* ---------- carreira ---------- */
 const full=c=>[c.first,c.last].map(x=>(x||'').trim()).filter(Boolean).join(' ');
 const pow=st=>Object.values(st).reduce((a,b)=>a+b,0);
+/* corpo aleatório dentro da categoria (rivais lutam na mesma categoria que você) */
+function randBody(cls){const R=Combat.CLASSES[cls]||Combat.CLASSES.medio,r=a=>a[0]+rnd(a[1]-a[0]+1);return{cls:Combat.CLASSES[cls]?cls:'medio',kg:r(R.kg),cm:r(R.cm)}}
+const randStyle=()=>STYLE_INFO[rnd(STYLE_INFO.length)][0];
+/* cachê: cresce com o hype e o público; derrota paga 55%; vitória por nocaute ganha 20% a mais */
+function purse(nx,win,ko){const base=200*nx.hype+nx.crowd*3;return Math.round(base*(win?(ko?1.2:1):.55)/10)*10}
 function genOpp(n){
   const total=20+n*14+rnd(9),w=Object.keys(ST).map(()=>1+Math.random()),sw=w.reduce((a,b)=>a+b,0),stats={};
   Object.keys(ST).forEach((k,i)=>stats[k]=Math.max(1,Math.round(total*w[i]/sw)));
-  return{first:FN[rnd(FN.length)],last:SN[rnd(SN.length)],skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length),stats};
+  return{first:FN[rnd(FN.length)],last:SN[rnd(SN.length)],skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length),...randBody(game&&game.char?game.char.cls:'medio'),style:randStyle(),stats};
 }
 function schedule(){
   game.n++;
@@ -26,11 +31,15 @@ function fixGame(g){
   g.char=cleanChar(g.char);
   const st=isObj(g.stats)?g.stats:{};
   g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,cleanStat(st[k])]));
-  ['day','n','w','l','streak'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
+  ['day','n','w','l','streak','money'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
   if(g.last===undefined)g.last=null;
   const nx=g.next;
   if(!nx||!nx.opp||!nx.opp.stats||!Number.isFinite(nx.day)){const keep=game;game=g;g.n=Math.max(0,g.n-1);schedule();game=keep}
-  else{nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]))}
+  else{const had=isObj(nx.opp)&&nx.opp.cls;nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]));
+    /* rival de save antigo: ganha corpo da sua categoria e uma personalidade */
+    if(!had||nx.opp.cls!==g.char.cls)Object.assign(nx.opp,randBody(g.char.cls));if(!nx.opp.style)nx.opp.style=randStyle()}
+  /* público e hype estragados atrapalhariam o cachê */
+  if(!Number.isFinite(+g.next.crowd))g.next.crowd=100;if(!Number.isFinite(+g.next.hype))g.next.hype=1;
   return g;
 }
 
@@ -39,7 +48,7 @@ function newGame(){
   if(game||saves.length){
     archiveCurrent();saves=[];store.set('saves',saves);
   }
-  game={char:{...draft},stats:{for:5,vel:5,res:5,tec:5,def:5},day:0,n:0,w:0,l:0,streak:0,last:null};
+  game={char:{...draft,style:draft.style||'equilibrado'},stats:{for:5,vel:5,res:5,tec:5,def:5},day:0,n:0,w:0,l:0,streak:0,money:0,last:null};
   schedule();persist();
 }
 

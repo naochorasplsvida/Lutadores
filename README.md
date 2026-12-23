@@ -10,6 +10,7 @@ Abra `index.html` no navegador.
 - `estilo.css`: visual
 - `js/`: código, carregado nesta ordem: base, carreira, telas, treinos, esteira, esquiva, motor-luta, luta, config, inicio
 - `testes/bateria.py`: bateria de testes automáticos (`python3 testes/bateria.py .`, precisa de Playwright)
+- `testes/simulador-estilos.js`: simula milhares de lutas para conferir o equilíbrio das personalidades e do físico (`node testes/simulador-estilos.js js/motor-luta.js 600 estilos|matriz|corpo`)
 - `versoes-antigas/`: cópias de versões anteriores em arquivo único, para abrir direto no navegador
 
 ## Versões

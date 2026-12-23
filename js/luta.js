@@ -53,7 +53,8 @@ function startArena(){
   arenaScene();
   $('fP').innerHTML=poses(game.char);$('fE').innerHTML=poses(game.next.opp);
   /* as regras ficam no motor; aqui só juntamos o que é da tela (elemento, nome, aparência) */
-  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight});
+  const prof=c=>({cls:c.cls,kg:c.kg,cm:c.cm,style:c.style});
+  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight,a:prof(game.char),b:prof(game.next.opp)});
   Object.assign(F,{last:performance.now(),speed:validSpeed(store.get('fspd',1))});
   Object.assign(F.p,{c:game.char,el:$('fP'),name:full(game.char)});Object.assign(F.e,{c:game.next.opp,el:$('fE'),name:full(game.next.opp)});
   ['fP','fE'].forEach(i=>{$(i).className='ff '+(i==='fP'?'pl':'en');$(i).style.transform=''});
@@ -264,9 +265,10 @@ function leaveArena(){
 function finishFight(){
   const win=F.winner===F.p,opp=game.next.opp,r=F.round;
   const how=F.how==='ko'?`por nocaute no ${r}º round`:`por decisão dos juízes (${F.p.dmg} x ${F.e.dmg} de dano)`;
-  const stats={p:F.p.stats,e:F.e.stats,rounds:r,how:F.how};
+  const stats={p:F.p.stats,e:F.e.stats,rounds:r,how:F.how},pay=purse(game.next,win,F.how==='ko');
   leaveArena();
-  game.last={win,opp:full(opp),oppLook:opp,how,stats};
+  game.money=(game.money||0)+pay;
+  game.last={win,opp:full(opp),oppLook:opp,how,stats,purse:pay};
   win?(game.w++,game.streak++):(game.l++,game.streak=0);
   game.day=game.next.day+1;
   schedule();persist();addSave('auto-fim');

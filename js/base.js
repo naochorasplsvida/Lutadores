@@ -20,6 +20,7 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.48',i:['Cachê: cada luta paga de acordo com o hype e o público (vitória paga mais, nocaute dá bônus). O dinheiro aparece na carreira','Criação do personagem: aba Físico com categoria de peso (Pena, Leve, Médio, Meio-pesado e Pesado), altura e peso dentro da faixa da categoria','Criação do personagem: aba Estilo com 8 personalidades de luta (Equilibrado, Agressivo, Pressão constante, Finalizador, Contragolpe, Defensivo, Técnico e Poupa energia)','Os rivais são da sua categoria e também têm personalidade, mostrada na tela do confronto','Lutadores criados antes desta versão escolhem a personalidade numa janela ao entrar (ou seguem com a Equilibrada)']},
   {v:'Versão 0.47',i:['Fim da luta: resumo das estatísticas (dano, acertos, críticos e quedas) e o botão Estatísticas completas, com dano por golpe, ataque, defesa e desempenho por round','Corrida na esteira mais leve: o fundo é desenhado uma vez só, as barras não refazem o layout e a onda do toque virou uma poeirinha no pé','Plateia: quem comemora não passa mais por cima dos celulares de quem está na fileira da frente','Corrida deitado: o nome do rival não fica mais embaixo do seu painel de velocidade']},
   {v:'Versão 0.46',i:['Corrida na esteira: o desafio (TIRO, DESACELERA, SUBIDA) aparece abaixo do placar, sem cobrir nada','Corrida na esteira: saíram as áreas laterais, as setas e o aviso do pé; na SUBIDA fica só um indicador pequeno de qual pé tocar no compasso']},
   {v:'Versão 0.45',i:['Por dentro: o jogo foi dividido em arquivos (estrutura, visual e uma parte para cada sistema: luta, treinos, telas, configurações) e passou a ter uma bateria de testes automáticos']},
@@ -67,7 +68,25 @@ const NEWS=[
   {v:'Versão 0.3',i:['Minigame no treino do saco de pancada: acerte a bolinha branca no tempo certo durante 30 segundos','Cada soco recebe uma avaliação: Perfeito, Ótimo, Bom, Legal ou Dá para melhorar','Nota final de 0 a 10: quanto maior a nota, mais Força você ganha']},
   {v:'Versão 0.2',i:['Tela da carreira com Ir direto para a luta, Treinar, Redes sociais, Calendário e Salvar','Tela de confronto com dia, hora, público, hype e dificuldade','5 treinos, um para cada atributo','Calendário com o dia atual e o dia da luta','Saves manuais e automáticos no início e no fim de cada luta','3 novos cabelos e 5 novos tipos de barba']},
   {v:'Versão 0.1',i:['Menu inicial com Jogar, Configurações e Atualizações','Criação de personagem: nome, sobrenome e aparência','Configurações de som, vibração e animações']}];
-const DEF={first:'',last:'',skin:2,hair:1,hairC:0,beard:0,eyes:0,shorts:0,gloves:2};
+const DEF={first:'',last:'',skin:2,hair:1,hairC:0,beard:0,eyes:0,shorts:0,gloves:2,cls:'medio',kg:78,cm:179,style:'equilibrado'};
+/* categorias de peso e personalidades: nomes e descrições da tela (as regras ficam no motor da luta: Combat.CLASSES e Combat.STYLES) */
+const CLS_INFO=[['pena','Pena','Mais rápido e esquiva mais. Bate mais fraco e aguenta menos.'],
+  ['leve','Leve','Rápido e econômico no fôlego, com golpes um pouco mais fracos.'],
+  ['medio','Médio','Equilíbrio entre força, resistência e velocidade.'],
+  ['meio','Meio-pesado','Bate mais forte e aguenta mais. Cansa e esquiva um pouco menos.'],
+  ['pesado','Pesado','Golpes muito fortes e muita vida. Mais lento, cansa mais e esquiva menos.']];
+const STYLE_INFO=[['equilibrado','Equilibrado','Ataca e defende na mesma medida.'],
+  ['agressivo','Agressivo','Ataca mais vezes, com golpes fortes, e defende menos.'],
+  ['pressao','Pressão constante','Não dá espaço: muitos jabs, um atrás do outro.'],
+  ['finalizador','Finalizador','Prefere golpes pesados e acelera quando o rival está machucado ou cansado.'],
+  ['contragolpe','Contragolpe','Espera o rival errar: depois de esquivar ou defender, revida mais forte.'],
+  ['defensivo','Defensivo','Defende muito e ataca menos. Difícil de derrubar.'],
+  ['tecnico','Técnico','Golpes precisos: o rival reage menos e saem mais críticos.'],
+  ['poupador','Poupa energia','Para para respirar mais cedo e quase nunca fica sem fôlego.']];
+const infoName=(list,k)=>(list.find(x=>x[0]===k)||list[0])[1];
+const clsName=k=>infoName(CLS_INFO,k),styleName=k=>infoName(STYLE_INFO,k);
+const sizeTxt=c=>`${(c.cm/100).toFixed(2).replace('.',',')} m · ${c.kg} kg`,bodyTxt=c=>`${clsName(c.cls)} · ${sizeTxt(c)}`;
+const brl=v=>'R$ '+Math.round(+v||0).toLocaleString('pt-BR');
 const L='#2a0507';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -97,6 +116,12 @@ function cleanChar(raw){
   const c=isObj(raw)?{...raw}:{};
   for(const [key,list] of Object.entries(LOOK_LISTS)){const v=c[key];c[key]=Number.isInteger(v)&&v>=0&&v<list.length?v:DEF[key]}
   for(const key of ['first','last'])c[key]=typeof c[key]==='string'?c[key].trim().slice(0,14):'';
+  /* corpo: categoria existente; peso e altura inteiros dentro da faixa da categoria (sem valor = meio da faixa) */
+  const CL2=Combat.CLASSES;if(typeof c.cls!=='string'||!Object.hasOwn(CL2,c.cls))c.cls='medio';
+  const R=CL2[c.cls],fit=(v,r)=>typeof v==='number'&&Number.isFinite(v)?Math.min(r[1],Math.max(r[0],Math.round(v))):Math.round((r[0]+r[1])/2);
+  c.kg=fit(c.kg,R.kg);c.cm=fit(c.cm,R.cm);
+  /* personalidade: some se for inválida (personagem antigo sem personalidade vê a janela de escolha) */
+  if(typeof c.style!=='string'||!Object.hasOwn(Combat.STYLES,c.style))delete c.style;
   return c;
 }
 /* atributos: números inteiros entre 1 e 999 */

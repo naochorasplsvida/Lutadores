@@ -25,10 +25,18 @@ def criar(pg,nome='Teste',sob='Bateria'):
     pg.tap('#play')
     if vis(pg,'#modal'):pg.tap('#mYes')
     pg.tap('[data-t=cabelo]');pg.tap('[data-k=hair][data-v="3"]');pg.tap('[data-t=roupa]');pg.tap('[data-t=corpo]')
+    pg.tap('[data-t=fisico]');pg.tap('[data-cls=pesado]')
+    check(pg.locator('#fKg').get_attribute('min')=='94','físico: faixa de peso do Pesado errada')
+    pg.locator('#fKg').fill('110');check('110 kg' in pg.locator('#vKg').text_content(),'físico: peso não atualizou')
+    pg.tap('[data-cls=medio]');kg=int(pg.locator('#fKg').input_value());check(71<=kg<=84,f'físico: peso fora da faixa ao trocar de categoria ({kg})')
+    pg.tap('[data-t=estilo]');check(pg.locator('.sto').count()==8,'estilo: faltam personalidades');pg.tap('[data-style=tecnico]')
+    check(pg.locator('[data-style=tecnico].on').count()==1,'estilo: escolha não marcou')
     for v in 'flrb':pg.tap(f'[data-pv={v}]')
     pg.tap('#ok');check(tela(pg)=='criar','criação: confirmar sem nome deveria ficar na tela')
     pg.fill('#fFirst',nome);pg.fill('#fLast',sob);pg.tap('#ok')
     check(tela(pg)=='hub','criação: deveria ir para a carreira')
+    check(not vis(pg,'#pickOv'),'criação: janela de personalidade apareceu para personagem novo')
+    check('Técnico' in pg.locator('#hubBody').text_content() and 'Médio' in pg.locator('#hubBody').text_content(),'carreira: físico/personalidade não aparecem')
 
 def telas(pg,deitado):
     for nome,sel,back in [('calendário','#hub >> text=Calendário','#cal .back'),('redes','#hub >> text=Redes sociais','#social .back')]:
@@ -81,6 +89,7 @@ def luta(pg):
     check(pg.locator('#aFx > *').count()==0,'luta: sobrou coisa na arena depois do fim')
     how=pg.locator('#resHow').text_content() if not pg.locator('#result').is_hidden() else ''
     if how:
+        check('R$' in pg.locator('#resPurse').text_content(),'resultado: cachê não apareceu')
         check(vis(pg,'#resStats') and pg.locator('#resStats .sr').count()>=5,'resultado: resumo das estatísticas não apareceu')
         pg.tap('#resMore');check(tela(pg)=='stats','estatísticas: tela completa não abriu')
         check(pg.locator('#statsBody .sc').count()>=5,'estatísticas: faltam blocos na tela completa')
@@ -107,6 +116,12 @@ with sync_playwright() as p:
     ctx,pg=nova(b,360,800,"if(!sessionStorage.done){sessionStorage.done=1;"+js+"}")
     pg.tap('#cont');check(tela(pg)=='hub','dados estragados: não abriu a carreira')
     check(pg.locator('#hubName').text_content()=='Velho Save','dados estragados: nome errado')
+    check(vis(pg,'#pickOv'),'personagem antigo: janela de personalidade não apareceu')
+    check(pg.locator('#pickOk').is_disabled(),'personagem antigo: confirmar deveria começar desligado')
+    pg.tap('#pickList [data-style=defensivo]');check(not pg.locator('#pickOk').is_disabled(),'personagem antigo: confirmar não ligou')
+    pg.tap('#pickDef');check(not vis(pg,'#pickOv'),'personagem antigo: seguir com a padrão não fechou')
+    check('Equilibrado' in pg.locator('#hubBody').text_content(),'personagem antigo: padrão não ficou Equilibrado')
+    check(pg.evaluate("JSON.parse(localStorage.getItem('lut.game')).char.style")=='equilibrado','personagem antigo: personalidade escolhida não foi salva')
     check(not pg.errs,f'dados estragados: erros de JavaScript: {pg.errs[:3]}')
     print('[dados estragados] ok');ctx.close();b.close()
 # motor da luta no Node (o mesmo que o simulador usa)

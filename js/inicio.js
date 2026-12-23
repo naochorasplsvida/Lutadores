@@ -10,6 +10,8 @@ document.addEventListener('click',e=>{
   if(d.t){tab=d.t;return drawCreator()}
   if(d.pv){pv=d.pv;return drawCreator()}
   if(d.k){draft[d.k]=+d.v;return drawCreator()}
+  if(d.cls){setCls(d.cls);return drawCreator()}
+  if(d.style){if(!$('pickOv').hidden)return choosePick(d.style);draft.style=d.style;return drawCreator()}
   if(d.s){cfg[d.s]=!cfg[d.s];store.set('cfg',cfg);applyCfg();return drawCfg()}
   if(d.ck){cfg[d.ck]=d.cval;store.set('cfg',cfg);applyCfg();if(d.ck==='orient')lockOrient(true);return drawCfg()}
   if(d.train)return train(+d.train);
@@ -40,6 +42,8 @@ document.addEventListener('click',e=>{
       if(!draft.last.trim()){$('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
       draft.first=draft.first.trim();draft.last=draft.last.trim();store.set('char',draft);
       newGame();return go('hub');
+    case 'pickOk':if(pickSel)closePick(pickSel);return;
+    case 'pickDef':return closePick('equilibrado');
     case 'goFight':if(left()>0){game.day=game.next.day;persist()}return go('vs');
     case 'fight':return go('arena');
     case 'aSpd':F&&(F.speed=F.speed>=4?1:F.speed*2,store.set('fspd',F.speed),$('aSpd').textContent=F.speed+'x');return;
@@ -62,6 +66,8 @@ document.addEventListener('click',e=>{
   }
 });
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').hidden=true;mCb.no?.()}});
+/* altura e peso: atualiza só o número enquanto arrasta (redesenhar tudo atrapalharia o arraste) */
+$('opts').addEventListener('input',e=>{const t=e.target;if(t.id==='fCm'){draft.cm=+t.value;$('vCm').textContent=(draft.cm/100).toFixed(2).replace('.',',')+' m'}else if(t.id==='fKg'){draft.kg=+t.value;$('vKg').textContent=draft.kg+' kg'}});
 ['fFirst','fLast'].forEach(id=>$(id).addEventListener('input',e=>{draft[id==='fFirst'?'first':'last']=e.target.value;$('prevName').textContent=full(draft);$('err').textContent=''}));
 
 /* saiu do app (notificação, trocou de aba) no meio do treino: pausa em vez de deixar o tempo correr */
@@ -75,7 +81,7 @@ function start(d){
   const arr=v=>Array.isArray(v)?v:[],okS=x=>x&&typeof x==='object'&&fixGame(x.game);
   saves=arr(store.get('saves',[])).filter(okS);mgPref=cleanPrefs(store.get('mg',{}));store.set('mg',mgPref);
   archives=arr(store.get('archs',null)??(store.get('arch',null)?[store.get('arch',null)]:[])).filter(okS);
-  draft=cleanChar(d.draft||store.get('char',{}));
+  draft=cleanChar(d.draft||store.get('char',{}));if(!draft.style)draft.style='equilibrado';
   tab=d.tab||'corpo';calM=d.calM||null;
   go(d.scr==='qte'?'treino':d.scr==='arena'?'vs':d.scr&&$(d.scr)?d.scr:'menu');
 }
