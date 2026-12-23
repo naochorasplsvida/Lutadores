@@ -12,6 +12,36 @@ function randBody(cls){const R=Combat.CLASSES[cls]||Combat.CLASSES.medio,r=a=>a[
 const randStyle=()=>STYLE_INFO[rnd(STYLE_INFO.length)][0];
 /* cachê: cresce com o hype e o público; derrota paga 55%; vitória por nocaute ganha 20% a mais */
 function purse(nx,win,ko){const base=200*nx.hype+nx.crowd*3;return Math.round(base*(win?(ko?1.2:1):.55)/10)*10}
+/* ---------- equipe (treinador e auxiliares) ---------- */
+function genStaff(role,q){
+  const R=STAFF.find(x=>x.k===role),exp=1+q*3+rnd(6);
+  return{id:role+Date.now().toString(36)+rnd(1e4),name:STAFF_FN[rnd(STAFF_FN.length)]+' '+STAFF_SN[rnd(STAFF_SN.length)],q,exp,cost:Math.round(STAFF_COST[q]*(.85+exp/40)*R.mult/10)*10};
+}
+/* 4 profissionais por função, renovados a cada semana (cada nova luta marcada), com qualidades diferentes entre si */
+function staffPool(){
+  if(!isObj(game.pool)||game.pool.n!==game.n||!isObj(game.pool.roles)){
+    const roles={};STAFF.forEach(({k})=>{const skip=1+rnd(5);roles[k]=[1,2,3,4,5].filter(q=>q!==skip).map(q=>genStaff(k,q))});
+    game.pool={n:game.n,roles};persist();
+  }
+  return game.pool.roles;
+}
+const teamCost=()=>Object.values(game.staff||{}).reduce((t,s)=>t+s.cost,0);
+/* efeitos para o motor da luta (frações) */
+/* calibrado no simulador: a equipe completa de 5 estrelas ganha ~65% das lutas contra um rival igual (o fôlego pesa muito, por isso é o menor) */
+function teamFx(){const q=k=>game.staff&&game.staff[k]?game.staff[k].q:0;return{heal:.004*q('fisio'),regen:.003*q('preparador'),hp:.005*q('nutri')}}
+/* salários da semana: paga quem der, na ordem da lista; quem não puder receber sai da equipe */
+function payStaff(){
+  let paid=0;const left=[];
+  for(const {k} of STAFF){const s=game.staff&&game.staff[k];if(!s)continue;
+    if(game.money>=s.cost){game.money-=s.cost;paid+=s.cost}else{left.push(s.name);delete game.staff[k]}}
+  return{paid,left};
+}
+function cleanStaff(raw){
+  const out={};if(!isObj(raw))return out;
+  for(const {k} of STAFF){const s=raw[k];if(!isObj(s))continue;const q=Math.round(+s.q);
+    if(q>=1&&q<=5&&Number.isFinite(+s.cost)&&+s.cost>=0)out[k]={id:String(s.id||k),name:typeof s.name==='string'?s.name.slice(0,30):'Profissional',q,exp:Math.max(1,Math.round(+s.exp)||1),cost:Math.round(+s.cost)}}
+  return out;
+}
 function genOpp(n){
   const total=20+n*14+rnd(9),w=Object.keys(ST).map(()=>1+Math.random()),sw=w.reduce((a,b)=>a+b,0),stats={};
   Object.keys(ST).forEach((k,i)=>stats[k]=Math.max(1,Math.round(total*w[i]/sw)));
@@ -33,6 +63,7 @@ function fixGame(g){
   g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,cleanStat(st[k])]));
   ['day','n','w','l','streak','money'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
   if(g.last===undefined)g.last=null;
+  g.staff=cleanStaff(g.staff);if(!isObj(g.pool))delete g.pool;g.carry=Number.isFinite(+g.carry)?Math.min(1,Math.max(0,+g.carry)):0;
   const nx=g.next;
   if(!nx||!nx.opp||!nx.opp.stats||!Number.isFinite(nx.day)){const keep=game;game=g;g.n=Math.max(0,g.n-1);schedule();game=keep}
   else{const had=isObj(nx.opp)&&nx.opp.cls;nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]));

@@ -54,7 +54,7 @@ function startArena(){
   $('fP').innerHTML=poses(game.char);$('fE').innerHTML=poses(game.next.opp);
   /* as regras ficam no motor; aqui só juntamos o que é da tela (elemento, nome, aparência) */
   const prof=c=>({cls:c.cls,kg:c.kg,cm:c.cm,style:c.style});
-  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight,a:prof(game.char),b:prof(game.next.opp)});
+  F=Combat.create(game.stats,game.next.opp.stats,{emit:onFight,a:{...prof(game.char),team:teamFx()},b:prof(game.next.opp)});
   Object.assign(F,{last:performance.now(),speed:validSpeed(store.get('fspd',1))});
   Object.assign(F.p,{c:game.char,el:$('fP'),name:full(game.char)});Object.assign(F.e,{c:game.next.opp,el:$('fE'),name:full(game.next.opp)});
   ['fP','fE'].forEach(i=>{$(i).className='ff '+(i==='fP'?'pl':'en');$(i).style.transform=''});
@@ -240,8 +240,10 @@ function chat(now){
   /* área proibida: em volta dos lutadores, a parte de cima (vida, relógio) e os outros balões */
   const pad=(r,m)=>({l:r.left-m,r:r.right+m,t:r.top-m,b:r.bottom+m});
   F.bubs=(F.bubs||[]).filter(x=>x.until>now);
-  /* em cima de cada lutador fica livre para os números de dano e estamina subirem */
-  const up=r=>({left:r.left-30,right:r.right+30,top:r.top-G.H*.34,bottom:r.bottom});
+  /* em cima de cada lutador fica livre a coluna dos números de dano e estamina: só a largura e a altura que a pilha de números usa
+     (antes era 34% da tela para cima, e no celular em pé isso cobria a plateia toda: nenhum balão aparecia) */
+  const colH=(POP_MAX+.6)*clamp(G_u(),18,40);
+  const up=r=>{const cx=r.left+r.width/2,hw=Math.min(r.width/2+30,95),base=r.top+r.height*.05;return{left:cx-hw,right:cx+hw,top:base-colH,bottom:r.top+r.height*.35}};
   const block=[pad(up(G.p),18),pad(up(G.e),18),pad(G.hud,6),...F.bubs.map(x=>x.r)];
   const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t;
   for(let i=ppl.length-1;i>0;i--){const j=rnd(i+1);[ppl[i],ppl[j]]=[ppl[j],ppl[i]]}
@@ -267,8 +269,8 @@ function finishFight(){
   const how=F.how==='ko'?`por nocaute no ${r}º round`:`por decisão dos juízes (${F.p.dmg} x ${F.e.dmg} de dano)`;
   const stats={p:F.p.stats,e:F.e.stats,rounds:r,how:F.how},pay=purse(game.next,win,F.how==='ko');
   leaveArena();
-  game.money=(game.money||0)+pay;
-  game.last={win,opp:full(opp),oppLook:opp,how,stats,purse:pay};
+  game.money=(game.money||0)+pay;const wages=payStaff();
+  game.last={win,opp:full(opp),oppLook:opp,how,stats,purse:pay,wages};
   win?(game.w++,game.streak++):(game.l++,game.streak=0);
   game.day=game.next.day+1;
   schedule();persist();addSave('auto-fim');

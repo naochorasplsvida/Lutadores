@@ -43,6 +43,15 @@ def telas(pg,deitado):
         pg.tap(sel);check(tela(pg)!='hub',f'{nome}: não abriu');pg.tap(back)
     pg.tap('#hub >> text=Calendário');pg.tap('#calNext');pg.tap('#calPrev');pg.tap('#cal .back')
     pg.tap('#hub >> text=Salvar');pg.tap('#saveNow');check(pg.locator('[data-load]').count()>=1,'saves: salvar não criou save');pg.tap('#saves .back') if vis(pg,'#saves .back') else pg.tap('.scr:not([hidden]) .back')
+    pg.tap('#hub >> text=Loja');check(tela(pg)=='loja' and 'Em breve' in pg.locator('#loja').inner_text(),'loja: não abriu');pg.tap('#loja .back')
+    pg.tap('#hub >> text=Treinador e auxiliares');check(tela(pg)=='equipe','equipe: não abriu')
+    check(pg.locator('.eqadd').count()==4,'equipe: faltam funções')
+    pg.tap('[data-hire=treinador]');check(pg.locator('[data-take]').count()==4,'equipe: lista de profissionais incompleta')
+    check(pg.locator('[data-take][disabled]').count()==4,'equipe: sem dinheiro deveria bloquear a contratação')
+    pg.tap('#eqBack');pg.evaluate("game.money=100000;persist()");pg.tap('[data-hire=fisio]');pg.locator('[data-take]').first.tap()
+    check(pg.locator('[data-fire=fisio]').count()==1,'equipe: contratação não apareceu')
+    check(pg.evaluate("Object.keys(game.staff).length")==1,'equipe: contratação não foi salva')
+    pg.tap('#eqBack');check(tela(pg)=='hub','equipe: voltar não chegou na carreira')
     pg.tap('#hubGear')
     for sec in ['geral','audio','grafico','acess','dados','news']:
         if not vis(pg,f'[data-sec="{sec}"]'):pg.tap('#cfgBack')
@@ -80,16 +89,20 @@ def luta(pg):
     if not vis(pg,'[data-sec="geral"]'):pg.tap('#cfgBack')
     pg.tap('[data-sec="geral"]');pg.tap('[data-fs="4"]');pg.tap('#cfgBack')
     if vis(pg,'#cfgBack'):pg.tap('#cfgBack')
+    pg.evaluate("cfg.crowd='anim';cfg.chat=true;store.set('cfg',cfg);applyCfg()")  # a passada pelas configurações deixa 'Sem torcida' marcado
     pg.tap('#goFight');check(tela(pg)=='vs','luta: prévia não abriu');pg.tap('#fight')
+    pg.evaluate("window.__bub=0;new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('bub'))setTimeout(()=>{if(n.isConnected)window.__bub++},100)}))).observe(document.getElementById('aFx'),{childList:true})")
     t0=time.time();pops=0
     while time.time()-t0<150 and pg.locator('#result').is_hidden():
         pops=max(pops,pg.locator('#aFx .pop').count());pg.wait_for_timeout(400)
     check(not pg.locator('#result').is_hidden(),'luta: não terminou em 150 s')
     check(pops>0,'luta: nenhum número de dano apareceu')
+    check(pg.evaluate("window.__bub")>0,'luta: nenhum balão da torcida apareceu')
     check(pg.locator('#aFx > *').count()==0,'luta: sobrou coisa na arena depois do fim')
     how=pg.locator('#resHow').text_content() if not pg.locator('#result').is_hidden() else ''
     if how:
         check('R$' in pg.locator('#resPurse').text_content(),'resultado: cachê não apareceu')
+        check('Equipe' in pg.locator('#resPurse').text_content(),'resultado: salário da equipe não foi descontado')
         check(vis(pg,'#resStats') and pg.locator('#resStats .sr').count()>=5,'resultado: resumo das estatísticas não apareceu')
         pg.tap('#resMore');check(tela(pg)=='stats','estatísticas: tela completa não abriu')
         check(pg.locator('#statsBody .sc').count()>=5,'estatísticas: faltam blocos na tela completa')

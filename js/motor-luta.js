@@ -42,7 +42,9 @@ const Combat=(()=>{
     p=p||{};const C=CLASSES[p.cls]||CLASSES.medio;
     const kg=Number.isFinite(p.kg)?clamp(p.kg,C.kg[0],C.kg[1]):mid(C.kg),cm=Number.isFinite(p.cm)?clamp(p.cm,C.cm[0],C.cm[1]):mid(C.cm);
     const w=(kg-C.kg[0])/(C.kg[1]-C.kg[0])-.5; /* -0,5 (mais leve da categoria) até +0,5 (mais pesado) */
-    return{m:{dmg:C.dmg*(1+.05*w),hp:C.hp*(1+.05*w),cost:C.cost*(1+.06*w),delay:C.delay*(1+.05*w),dodge:C.dodge,cm},y:STYLES[p.style]||STYLES.equilibrado};
+    /* equipe (só do jogador): fisioterapeuta = vida extra no intervalo, preparador = fôlego, nutricionista = vida máxima */
+    const T=p.team||{},tf=v=>Number.isFinite(v)?clamp(v,0,.1):0;
+    return{m:{dmg:C.dmg*(1+.05*w),hp:C.hp*(1+.05*w)*(1+tf(T.hp)),cost:C.cost*(1+.06*w),delay:C.delay*(1+.05*w),dodge:C.dodge,cm,heal:tf(T.heal),regen:1+tf(T.regen)},y:STYLES[p.style]||STYLES.equilibrado};
   }
   /* alcance: quem é mais alto (até 25 cm de diferença) acerta golpes um pouco mais fortes, mas vira um alvo maior para esquivar */
   const reach=(att,def)=>clamp((att.m.cm-def.m.cm)/25,-1,1);
@@ -193,7 +195,7 @@ const Combat=(()=>{
     if(f.state==='ko')return;
     if(f.state==='kd')return knockdownTick(S,f,other);
     const mult=f.state==='rec'?3:f.state==='idle'?1:.3;
-    const gain=Math.max(0,Math.min(f.stMax-f.st,regenPerSec(f.s)*(f.y.regen||1)*mult*dt/1000));f.st+=gain;f.stAcc+=gain;
+    const gain=Math.max(0,Math.min(f.stMax-f.st,regenPerSec(f.s)*(f.y.regen||1)*f.m.regen*mult*dt/1000));f.st+=gain;f.stAcc+=gain;
     if(f.state==='rec'){if(f.st>=f.stMax*.55){f.state='idle';f.next=S.T+300}return}
     if(f.state==='atk'){
       if(!f.atk.hit&&S.T>=f.atk.impact){f.atk.hit=1;impact(S,f,other);if(S.phase!=='fight')return}
@@ -210,7 +212,7 @@ const Combat=(()=>{
     for(const f of [S.p,S.e]){f.state='idle';f.atk=null;f.react=null;f.pose='idle';f.counter=0;f.next=S.T+4500+Math.floor(S.rng()*500)}
     if(S.round<ROUNDS){
       S.phase='break';S.pt=4000;
-      for(const f of [S.p,S.e]){const g=Math.min(f.stMax-f.st,f.stMax*BREAK_STAMINA);f.st+=g;f.stAcc+=g;f.hp=Math.min(f.hpMax,f.hp+f.hpMax*BREAK_HEAL)}
+      for(const f of [S.p,S.e]){const g=Math.min(f.stMax-f.st,f.stMax*BREAK_STAMINA);f.st+=g;f.stAcc+=g;f.hp=Math.min(f.hpMax,f.hp+f.hpMax*(BREAK_HEAL+f.m.heal))}
       S.emit('roundEnd',{round:S.round});
     }else{
       S.phase='end';S.pt=3200;S.how='dec';

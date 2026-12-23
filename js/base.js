@@ -20,6 +20,7 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.49',i:['Carreira: novos botões Loja (em breve) e Treinador e auxiliares','Treinador e auxiliares: contrate treinador, fisioterapeuta, preparador físico e nutricionista. Cada um tem qualidade, experiência e salário por semana, descontado a cada luta','Tela do confronto: nome, poder, físico e personalidade dos lutadores em letras maiores','Corrigido: os balões da torcida não apareciam com o celular em pé']},
   {v:'Versão 0.48',i:['Cachê: cada luta paga de acordo com o hype e o público (vitória paga mais, nocaute dá bônus). O dinheiro aparece na carreira','Criação do personagem: aba Físico com categoria de peso (Pena, Leve, Médio, Meio-pesado e Pesado), altura e peso dentro da faixa da categoria','Criação do personagem: aba Estilo com 8 personalidades de luta (Equilibrado, Agressivo, Pressão constante, Finalizador, Contragolpe, Defensivo, Técnico e Poupa energia)','Os rivais são da sua categoria e também têm personalidade, mostrada na tela do confronto','Lutadores criados antes desta versão escolhem a personalidade numa janela ao entrar (ou seguem com a Equilibrada)']},
   {v:'Versão 0.47',i:['Fim da luta: resumo das estatísticas (dano, acertos, críticos e quedas) e o botão Estatísticas completas, com dano por golpe, ataque, defesa e desempenho por round','Corrida na esteira mais leve: o fundo é desenhado uma vez só, as barras não refazem o layout e a onda do toque virou uma poeirinha no pé','Plateia: quem comemora não passa mais por cima dos celulares de quem está na fileira da frente','Corrida deitado: o nome do rival não fica mais embaixo do seu painel de velocidade']},
   {v:'Versão 0.46',i:['Corrida na esteira: o desafio (TIRO, DESACELERA, SUBIDA) aparece abaixo do placar, sem cobrir nada','Corrida na esteira: saíram as áreas laterais, as setas e o aviso do pé; na SUBIDA fica só um indicador pequeno de qual pé tocar no compasso']},
@@ -87,6 +88,17 @@ const infoName=(list,k)=>(list.find(x=>x[0]===k)||list[0])[1];
 const clsName=k=>infoName(CLS_INFO,k),styleName=k=>infoName(STYLE_INFO,k);
 const sizeTxt=c=>`${(c.cm/100).toFixed(2).replace('.',',')} m · ${c.kg} kg`,bodyTxt=c=>`${clsName(c.cls)} · ${sizeTxt(c)}`;
 const brl=v=>'R$ '+Math.round(+v||0).toLocaleString('pt-BR');
+/* equipe: função, nome na tela, o que faz e o efeito por estrela de qualidade (1 a 5).
+   mult = quanto a função custa em relação às outras */
+const STAFF=[
+  {k:'treinador',n:'Treinador',d:'Os treinos rendem mais.',fx:q=>`+${5*q}% de ganho nos treinos`,mult:1.2},
+  {k:'fisio',n:'Fisioterapeuta',d:'Recupera mais vida no intervalo entre os rounds.',fx:q=>`+${(.4*q).toFixed(1).replace('.',',')}% de vida no intervalo`,mult:1},
+  {k:'preparador',n:'Preparador físico',d:'Recupera o fôlego mais rápido durante a luta.',fx:q=>`+${(.3*q).toFixed(1).replace('.',',')}% de recuperação de fôlego`,mult:.9},
+  {k:'nutri',n:'Nutricionista',d:'Começa a luta com mais vida.',fx:q=>`+${(.5*q).toFixed(1).replace('.',',')}% de vida máxima`,mult:.8}];
+const STAFF_COST=[0,150,400,900,1800,3500];
+const STAFF_FN=['Carlos','Ana','Roberto','Fernanda','Paulo','Juliana','Marcos','Patrícia','Sérgio','Camila','Luiz','Renata','André','Beatriz','Ricardo','Larissa'];
+const STAFF_SN=['Silva','Souza','Oliveira','Santos','Pereira','Costa','Almeida','Ribeiro','Carvalho','Gomes','Martins','Rocha','Lima','Araújo','Barbosa','Moreira'];
+const stars=q=>'★'.repeat(q)+'☆'.repeat(5-q);
 const L='#2a0507';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

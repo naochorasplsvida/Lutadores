@@ -1,6 +1,6 @@
 /* Telas: menu, criação, carreira, prévia da luta, resultado, calendário e saves */
 /* ---------- telas ---------- */
-const NEED=['hub','treino','qte','vs','arena','result','stats','cal','social','saves'];
+const NEED=['hub','treino','qte','vs','arena','result','stats','cal','social','saves','loja','equipe'];
 function go(s){
   if(NEED.includes(s)&&!game&&s!=='saves')s='menu';
   /* saiu da luta ou do treino por qualquer caminho: limpa tudo daquele modo */
@@ -11,7 +11,7 @@ function go(s){
   document.querySelectorAll('.scr').forEach(el=>el.hidden=el.id!==s);
   ({menu:()=>{const src=game||saves[0]?.game||archives[0]?.game,has=!!src;$('menuFighter').innerHTML=fighter(src?src.char:DEF);$('cont').hidden=!has;$('play').classList.toggle('main',!has)},
     criar:()=>{$('fFirst').value=draft.first;$('fLast').value=draft.last;$('err').textContent='';drawCreator()},
-    hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,stats:drawStats,cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
+    hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,stats:drawStats,equipe:()=>{eqRole=null;drawEquipe()},cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
 }
 
 function drawCreator(){
@@ -44,6 +44,33 @@ function setCls(k){
   const A=Combat.CLASSES[draft.cls],B=Combat.CLASSES[k];if(!B)return;
   const map=(v,a,b)=>Math.round(b[0]+(Math.min(a[1],Math.max(a[0],v))-a[0])/(a[1]-a[0])*(b[1]-b[0]));
   draft.kg=map(draft.kg,A.kg,B.kg);draft.cm=map(draft.cm,A.cm,B.cm);draft.cls=k;
+}
+/* ---------- treinador e auxiliares ---------- */
+let eqRole=null;
+function drawEquipe(){
+  const head=`<div class="card eqsum"><div><span class="lbl">Dinheiro</span><b>${brl(game.money)}</b></div><div><span class="lbl">Salários por semana</span><b>${brl(teamCost())}</b></div>
+    <p class="note">Os salários são pagos a cada luta (uma por semana). Se faltar dinheiro, o profissional sai da equipe.</p></div>`;
+  $('eqTitle').textContent=eqRole?STAFF.find(x=>x.k===eqRole).n:'Treinador e auxiliares';
+  if(!eqRole){
+    $('eqBody').innerHTML=head+STAFF.map(R=>{const s=game.staff&&game.staff[R.k];
+      return `<div class="card eqrow"><div class="eqh"><h3>${R.n}</h3><p>${R.d}</p></div>${s?staffCard(R,s,'fire'):`<button class="eqadd" data-hire="${R.k}" aria-label="Contratar ${R.n}"><span>+</span></button>`}</div>`}).join('');
+  }else{
+    const R=STAFF.find(x=>x.k===eqRole),list=staffPool()[eqRole]||[];
+    $('eqBody').innerHTML=head+`<p class="note eqn">${R.d} Profissionais disponíveis nesta semana:</p>`+(list.length?list.map(s=>`<div class="card eqrow">${staffCard(R,s,'take')}</div>`).join(''):'<div class="card"><p class="note">Ninguém disponível. Novos profissionais aparecem na próxima semana.</p></div>');
+  }
+  $('eqBody').scrollTop=0;
+}
+function staffCard(R,s,act){
+  const can=act!=='take'||game.money>=s.cost;
+  return `<div class="stf"><div class="stfh"><b>${esc(s.name)}</b><span class="stars" aria-label="Qualidade ${s.q} de 5">${stars(s.q)}</span></div>
+    <div class="stfg"><div><span>Experiência</span><b>${s.exp} ${s.exp===1?'ano':'anos'}</b></div><div><span>Por semana</span><b>${brl(s.cost)}</b></div><div><span>Por mês</span><b>${brl(s.cost*4)}</b></div></div>
+    <p class="stfx">${R.fx(s.q)}</p>
+    ${act==='fire'?`<button class="btn sm" data-fire="${R.k}">Dispensar</button>`:`<button class="btn sm${can?' main':''}" data-take="${s.id}" ${can?'':'disabled'}>${can?'Contratar':'Falta dinheiro'}</button>`}</div>`;
+}
+function hireStaff(id){
+  const list=staffPool()[eqRole]||[],s=list.find(x=>x.id===id);if(!s||game.money<s.cost)return;
+  game.staff=game.staff||{};game.staff[eqRole]=s;game.pool.roles[eqRole]=list.filter(x=>x!==s);persist();
+  toast(`Contratação feita: ${s.name}`);eqRole=null;drawEquipe();
 }
 /* janela para personagens criados antes das personalidades */
 let pickSel=null;
@@ -107,7 +134,8 @@ function drawResult(){
   $('resFig').innerHTML=fighter(game.char);
   $('resHow').textContent=`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`;
   $('resRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas · Jogo salvo automaticamente`;
-  $('resPurse').innerHTML=Number.isFinite(+r.purse)?`Cachê da luta: <b>${brl(r.purse)}</b> · Total: ${brl(game.money)}`:'';
+  const wg=r.wages&&r.wages.paid?` · Equipe: -${brl(r.wages.paid)}`:'',gone=r.wages&&r.wages.left&&r.wages.left.length?`<br><span class="warn">Faltou dinheiro: ${esc(r.wages.left.join(', '))} saiu da equipe.</span>`:'';
+  $('resPurse').innerHTML=Number.isFinite(+r.purse)?`Cachê da luta: <b>${brl(r.purse)}</b>${wg} · Total: ${brl(game.money)}${gone}`:'';
   $('resNext').textContent=`Próxima luta em ${left()} dias contra ${full(game.next.opp)}.`;
   const st=fightStats(r);
   $('resStats').innerHTML=st?statHead(r)+[

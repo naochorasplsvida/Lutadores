@@ -333,11 +333,13 @@ function qteEnd(){
   const RR=qMode==='corrida'?runResult():null;
   const bonus=qMode==='corda'?Math.min(1,Math.max(0,(Q.best-10)*.1)):0,g=RR?RR.g:Math.min(10,base+bonus);
   const gain=g<1?0:Math.max(1,Math.round(g/10*cap(RR?{...Q.p,time:30}:Q.p))),st=Q.m.s;
-  game.stats[st]+=gain;game.day++;persist();
+  /* treinador: +5% por estrela; a parte quebrada fica guardada e vira ponto quando somar 1 */
+  let extra=0;if(gain&&game.staff&&game.staff.treinador){const c=(game.carry||0)+gain*.05*game.staff.treinador.q;extra=Math.floor(c);game.carry=c-extra}
+  game.stats[st]+=gain+extra;game.day++;persist();
   const cnt=RR?[['Resultado',RR.win?'Venceu':'Perdeu'],['Meta',Q.tm.goal.km?kmF(Q.tm.goal.km)+' km':Q.tm.goal.s+'s'],['Sua distância',kmF(Q.tm.km)+' km'],[Q.tm.rname,kmF(Q.tm.rkm)+' km'],['Comandos cumpridos',Math.round(RR.ev)+'%'],['Águas',Q.tm.waters],['Passos trocados',Q.tm.wrong]]:RATE.map(r=>[r[1].replace('!',''),Q.res.filter(v=>v===r[2]).length]).concat([['Erros',Q.miss],['Melhor sequência',Q.best]]);
   $('qOv').innerHTML=`<div class="card qm"><div class="qa"><span class="lbl">Nota do treino · ${RR?(RR.win?'Vitória':'Derrota'):Q.p.time+'s'} · ${QD[Q.p.dif][0]}</span><div class="grade">${nota(g)}</div>
     ${bonus?`<span class="lbl">inclui bônus de sequência +${nota(bonus)}</span>`:''}
-    <div class="gain" style="color:${gain?'var(--acc)':'var(--soft)'}">${gain?`+${gain} ${ST[st]}`:`Sem ganho de ${ST[st]}`}</div>
+    <div class="gain" style="color:${gain?'var(--acc)':'var(--soft)'}">${gain?`+${gain+extra} ${ST[st]}${extra?` <small>(+${extra} do treinador)</small>`:''}`:`Sem ganho de ${ST[st]}`}</div>
     <button class="btn main" id="qteDone">Continuar</button></div>
     <div class="qb"><div class="rates">${cnt.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></div></div>`;
   $('qOv').hidden=false;

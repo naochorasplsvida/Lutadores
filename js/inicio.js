@@ -11,6 +11,9 @@ document.addEventListener('click',e=>{
   if(d.pv){pv=d.pv;return drawCreator()}
   if(d.k){draft[d.k]=+d.v;return drawCreator()}
   if(d.cls){setCls(d.cls);return drawCreator()}
+  if(d.hire){eqRole=d.hire;return drawEquipe()}
+  if(d.take)return hireStaff(d.take);
+  if(d.fire){const s=game.staff&&game.staff[d.fire];if(s)return ask(`Dispensar ${s.name}? Sai da equipe agora e deixa de receber salário.`,'Cancelar','Dispensar',()=>{delete game.staff[d.fire];persist();drawEquipe();toast('Profissional dispensado')});return}
   if(d.style){if(!$('pickOv').hidden)return choosePick(d.style);draft.style=d.style;return drawCreator()}
   if(d.s){cfg[d.s]=!cfg[d.s];store.set('cfg',cfg);applyCfg();return drawCfg()}
   if(d.ck){cfg[d.ck]=d.cval;store.set('cfg',cfg);applyCfg();if(d.ck==='orient')lockOrient(true);return drawCfg()}
@@ -42,6 +45,7 @@ document.addEventListener('click',e=>{
       if(!draft.last.trim()){$('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
       draft.first=draft.first.trim();draft.last=draft.last.trim();store.set('char',draft);
       newGame();return go('hub');
+    case 'eqBack':if(eqRole){eqRole=null;return drawEquipe()}return go('hub');
     case 'pickOk':if(pickSel)closePick(pickSel);return;
     case 'pickDef':return closePick('equilibrado');
     case 'goFight':if(left()>0){game.day=game.next.day;persist()}return go('vs');

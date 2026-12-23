@@ -574,3 +574,43 @@ body.hc .scene{opacity:.55}
 .pick .stl{margin-top:4px}.pick .sto{padding:8px 12px}
 .pick nav{flex:none}
 @media (orientation:landscape) and (max-height:540px){.pick{padding:8px}.pick .card{max-height:calc(100dvh - 16px);padding:12px 14px}.pick nav{margin-top:10px}.pick nav .btn{min-height:44px;font-size:16px}}
+/* ===== v0.49: confronto maior, loja, treinador e auxiliares ===== */
+#vs .side b{font-size:clamp(18px,5.2vw,26px)}
+#vs .side span{font-size:clamp(15px,4.2vw,19px);color:var(--ink)}
+#vs .side small{font-size:clamp(14px,3.9vw,18px);margin-top:2px}
+#vs .side small.sty{font-size:clamp(15px,4.2vw,20px);margin-top:4px}
+.hopts .wide{grid-column:1/-1}
+.eqsum{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.eqsum div{display:grid}.eqsum b{font:400 20px var(--t);color:var(--acc)}
+.eqsum .note{grid-column:1/-1;margin:2px 0 0;font-size:13px}
+.eqn{margin:2px 2px 10px;font-size:14px}
+.eqrow{display:grid;gap:10px}
+.eqh h3{margin:0;font-size:19px;color:var(--acc)}.eqh p{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.eqadd{width:76px;height:76px;border-radius:16px;border:3px solid #ffc93c;background:rgba(255,201,60,.1);display:grid;place-items:center;color:#ffc93c}
+.eqadd span{font:400 44px/1 var(--t)}
+.eqadd:active{transform:scale(.95)}
+.stf{display:grid;gap:8px;background:var(--dk);border-radius:14px;padding:12px}
+.stfh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stfh b{font:400 17px var(--t)}
+.stars{color:#ffc93c;font-size:17px;letter-spacing:1px;white-space:nowrap}
+.stfg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stfg div{display:grid}.stfg span{font-size:12px;color:var(--soft)}.stfg b{font-size:15px}
+.stfx{margin:0;font-size:14px;color:var(--goodl)}
+.btn.sm{min-height:44px;font-size:17px}
+.btn.sm:disabled{opacity:.5}
+#result .warn{color:#ff8a8a;font-size:14px}
+.qm .gain small{font-size:.6em;color:var(--soft)}
+@media (orientation:landscape){
+ .hopts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .hgo{grid-column:1/-1}
+ #equipe .page{width:min(100%,640px)}
+}
+@media (orientation:landscape) and (max-height:540px){#vs .side b{font-size:18px}#vs .side span{font-size:15px}#vs .side small{font-size:13px}#vs .side small.sty{font-size:14px}
+ /* deitado: com o cachê a coluna do meio passava da altura da tela; as informações vão em duas colunas */
+ #vs .info{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #vs .info>div{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:5px 10px}
+ #vs .info .lbl{font-size:12px}#vs .info b{font-size:14px;text-align:left}
+ #vs .info .hype{width:100%}#vs .info .hype i{height:10px}
+ #vs .x{font-size:34px;padding:2px 0}
+ #vs nav .btn{min-height:46px;font-size:19px}}
+
