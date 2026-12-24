@@ -30,6 +30,7 @@ document.addEventListener('click',e=>{
   if(d.delarch)return ask('Apagar o save desta carreira anterior? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{archives.splice(+d.delarch,1);store.set('archs',archives);drawSaves()});
   if(d.delsave)return ask('Apagar este save? Isso não pode ser desfeito.','Cancelar','Apagar',()=>{saves=saves.filter(x=>x.id!==d.delsave);store.set('saves',saves);drawSaves()});
   switch(b.id){
+    case 'updBtn':return updateGame();
     case 'menuSaves':savesFrom='menu';return go('saves');
     case 'savesBack':return go(savesFrom==='menu'||!game?'menu':'hub');
     case 'cont':{
@@ -90,6 +91,36 @@ $('opts').addEventListener('input',e=>{const t=e.target;if(t.id==='fCm'){draft.c
 /* saiu do app (notificação, trocou de aba) no meio do treino: pausa em vez de deixar o tempo correr */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scr==='qte'&&Q&&Q.state==='run')$('qteBack').click()});
 document.addEventListener('input',e=>{if(e.target.id==='vol'){cfg.vol=+e.target.value;store.set('cfg',cfg);$('volTxt').textContent=cfg.vol+'%'}});
+
+/* ---------- aviso de versão nova ----------
+   O navegador pode usar por alguns minutos a cópia guardada do jogo. No menu, o jogo lê a versão que está no site
+   (sem usar a cópia) e, se for mais nova, mostra o botão Atualizar. Fora de um site (arquivo aberto do computador,
+   jogo dentro de outra página) ou sem internet, não faz nada. */
+const verNum=t=>{const m=/Versão (\d+)\.(\d+)/.exec(t||'');return m?m[1]*1000+ +m[2]:0};
+/* a menor entre a página e os scripts: pega também o caso de só uma parte ter sido atualizada */
+const myVer=()=>Math.min(verNum(document.querySelector('#menu .ver').textContent),verNum(NEWS[0].v));
+let verAt=-1e9;
+async function checkVer(){
+  if(!location.protocol.startsWith('http')||self!==top||performance.now()-verAt<60000)return;
+  verAt=performance.now();
+  try{
+    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=/class="ver">(Versão [\d.]+)</.exec(await r.text());
+    const b=$('updBtn'),nova=!!m&&verNum(m[1])>myVer();
+    b.hidden=!nova;if(nova)b.innerHTML=`<span>${m[1]} disponível</span><b>Atualizar</b>`;
+  }catch(e){}
+}
+/* baixa de novo a página e os arquivos do jogo, trocando a cópia guardada, e recarrega; os saves não são tocados */
+async function updateGame(){
+  const b=$('updBtn');b.disabled=true;b.querySelector('b').textContent='Baixando...';
+  const own=[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(u=>new URL(u).origin===location.origin);
+  try{
+    const rs=await Promise.all([location.pathname,...own].map(u=>fetch(u,{cache:'reload'})));
+    if(!rs.every(r=>r.ok))throw 0;
+    await Promise.all(rs.map(r=>r.arrayBuffer()));location.reload();
+  }catch(e){b.disabled=false;b.querySelector('b').textContent='Atualizar';toast('Não deu para baixar. Confira a internet e tente de novo.')}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&scr==='menu')checkVer()});
 
 function start(d){
   d=d||{};

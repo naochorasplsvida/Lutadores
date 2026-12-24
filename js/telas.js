@@ -9,7 +9,7 @@ function go(s){
   if(s!=='arena')SND.ambStop();
   scr=s;
   document.querySelectorAll('.scr').forEach(el=>el.hidden=el.id!==s);
-  ({menu:()=>{const src=game||saves[0]?.game||archives[0]?.game,has=!!src;$('menuFighter').innerHTML=fighter(src?src.char:DEF);$('cont').hidden=!has;$('play').classList.toggle('main',!has)},
+  ({menu:()=>{const src=game||saves[0]?.game||archives[0]?.game,has=!!src;$('menuFighter').innerHTML=fighter(src?src.char:DEF);$('cont').hidden=!has;$('play').classList.toggle('main',!has);checkVer()},
     criar:()=>{$('fFirst').value=draft.first;$('fLast').value=draft.last;$('err').textContent='';drawCreator()},
     hub:drawHub,treino:drawTrain,qte:drawQte,vs:drawVs,arena:startArena,result:drawResult,stats:drawStats,equipe:()=>{eqRole=null;drawEquipe()},cal:drawCal,saves:drawSaves,config:drawCfg}[s]||(()=>{}))();
 }
