@@ -20,6 +20,7 @@ const WD=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const HYPE=['#1e3a8a','#4338ca','#9333ea','#e11d48','#ff7b7b'];
 const DIF=[['Fácil','var(--d1)'],['Média','var(--d2)'],['Difícil','var(--d3)'],['Muito difícil','var(--d4)']];
 const NEWS=[
+  {v:'Versão 0.52',i:['Monitor grande: vida, estamina, tempo, números de dano e balões da torcida crescem junto com a tela na luta, e o mesmo vale para os placares dos treinos','Treino de esquiva: em tela larga, o braço do treinador não se solta mais do corpo e a luva ficou no tamanho certo','Corrida na esteira: lutador maior, esteira na proporção dele e visor de km/h mais fácil de ler','Resultado e estatísticas da luta em telas largas: duas colunas, letras maiores e o botão Continuar sempre à vista']},
   {v:'Versão 0.51',i:['Ir direto para a luta pergunta antes quando ainda há dias de treino, e os dias só passam ao tocar em Lutar (Voltar não perde nada)','Barras de status crescem de escala (0 a 50, 100, 200...) e não ficam mais todas cheias no meio da carreira','Carreira no celular em pé: os botões vêm antes do status','Criação do personagem: mais espaço para as listas de Físico e Estilo','Boas-vindas na primeira carreira, aviso quando o dinheiro não cobre os salários, botão Vel. na luta, placar dos treinos maior e etiqueta em breve na Loja e nas Redes sociais','Monitor grande: os menus crescem junto com a tela','Corrigido: título VITÓRIA/DERROTA cortado com o celular deitado']},
   {v:'Versão 0.50',i:['Balões da torcida: ficam 3,5 segundos na tela (eram 6), aparecem a cada 4 a 7 segundos (eram 2 a 3,8) e no máximo 2 ao mesmo tempo (eram 3)','Corrigido: os balões da torcida apareciam um por cima do outro']},
   {v:'Versão 0.49',i:['Carreira: novos botões Loja (em breve) e Treinador e auxiliares','Treinador e auxiliares: contrate treinador, fisioterapeuta, preparador físico e nutricionista. Cada um tem qualidade, experiência e salário por semana, descontado a cada luta','Tela do confronto: nome, poder, físico e personalidade dos lutadores em letras maiores','Corrigido: os balões da torcida não apareciam com o celular em pé']},
@@ -147,6 +148,7 @@ function cleanPrefs(raw){
     out[mode]={...p,time:QT.includes(p.time)?p.time:30,dif:Number.isInteger(p.dif)&&p.dif>=0&&p.dif<=2?p.dif:1}}
   return out;
 }
+let GZ=1; /* zoom dos placares da luta e dos treinos em monitor grande (calculado em uiZoom, no inicio.js) */
 let pv='f',scr='menu',tab='corpo',draft={...DEF},cfg={...CFG_DEF},game=null,saves=[],calM=null,actx,mCb={};
 
 /* ---------- desenho do lutador ---------- */

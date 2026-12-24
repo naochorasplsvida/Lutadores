@@ -35,11 +35,14 @@ function newAttack(now){
   const side=k==='R'?1:k==='L'||k==='H'?0:Math.random()<.5?0:1;
   const X=u=>cr.left+cr.width*u/200,Y=v=>cr.top+cr.height*v/262;
   const tgt={L:[38,44],R:[62,44],H:[47,33],B:[50,46]}[k];
-  const tx=FW*.06+FW*tgt[0]/100,ty=FH*.06+FH*tgt[1]/100;
+  /* em tela larga as distâncias seguem o tamanho do treinador (U), não a largura da tela: senão o braço se solta do corpo */
+  const U=Math.min(vr.width,cr.width),bx=FW/2+(tgt[0]-50)/100*Math.min(FW,FH*2.1);
+  const tx=FW*.06+bx,ty=FH*.06+FH*tgt[1]/100;
   const gx=X(side?124:76),gy=Y(106),out=side?1:-1;
   Q.att={k,feint,side,s:now,T:now+Q.ew,done:0,res:null,vw:vr.width,vh:vr.height,
-    sx:X(side?134:66),sy:Y(98),gx,gy,px:gx+out*vr.width*(k==='H'?.14:.05),py:gy-vr.height*.03,tx,ty,
-    r0:cr.height*16/262,w0:cr.height*18/262};
+    sx:X(side?134:66),sy:Y(98),gx,gy,px:gx+out*U*(k==='H'?.14:.05),py:gy-vr.height*.03,tx,ty,
+    r0:cr.height*16/262,w0:cr.height*18/262,
+    U,cw:cr.width,cx:vr.width/2,cb:cr.top+cr.height,wide:clamp((1-cr.width/vr.width)/.3,0,1)};
   const A=$('atk');A.setAttribute('viewBox',`0 0 ${vr.width} ${vr.height}`);
   const sh='<polygon/><polygon/><circle/><circle/>',O='#2a0507';
   A.innerHTML=`<g class="ao" fill="${O}" stroke="${O}" stroke-linejoin="round">${sh}</g><g class="af" fill="${SK[COACH.skin]}">${sh}</g><path class="aln" fill="none" stroke="${O}" opacity=".25" stroke-linecap="round"/><circle class="acf" fill="#f4f4f4" stroke="${O}"/><circle class="agl" fill="${CL[COACH.gloves]}" stroke="${O}"/><path class="ahl" fill="none" stroke="#fff" opacity=".45" stroke-linecap="round"/>`;
@@ -47,7 +50,7 @@ function newAttack(now){
   A.style.display='block';
   $('coach').dataset.p=side?'r':'l';
   $('coach').style.transition='none';
-  const b=$('bang');b.style.left=tgt[0]+'%';b.style.top=tgt[1]+'%';b.style.color=AT[k].col;b.style.display='block';
+  const b=$('bang');b.style.left=bx+'px';b.style.top=tgt[1]+'%';b.style.color=AT[k].col;b.style.display='block';
   if(Q.p.dif===0){$('fpHint').textContent=AT[k].hint;$('fpHint').style.display='block'}
 }
 /* desenha o braço (ombro, cotovelo, antebraço) e a luva do treinador indo até o rosto.
@@ -59,15 +62,17 @@ function drawPunch(a,now){
   if(now<t1){const e=ease.out((now-a.s)/(t1-a.s));x=L(a.gx,a.px,e);y=L(a.gy,a.py,e)}
   else if(a.feint){const k=ease.io(Math.min(1,(now-t1)/((a.T-t1)*.8)));pe=.18*Math.sin(k*Math.PI);x=L(a.px,a.gx,k);y=L(a.py,a.gy,k)-a.vh*.03*pe;end=k>=1}
   else if(now<=a.T){const e=ease.inq((now-t1)/(a.T-t1));pe=e;
-    if(a.k==='H'){const cx=a.side?a.vw*.98:a.vw*.02,cy=a.ty+a.vh*.04,m=1-e;x=m*m*a.px+2*m*e*cx+e*e*a.tx;y=m*m*a.py+2*m*e*cy+e*e*a.ty}
+    if(a.k==='H'){const cx=a.cx+(a.side?1:-1)*Math.min(a.vw*.48,a.cw*.55),cy=a.ty+a.vh*.04,m=1-e;x=m*m*a.px+2*m*e*cx+e*e*a.tx;y=m*m*a.py+2*m*e*cy+e*e*a.ty}
     else{x=L(a.px,a.tx,e);y=L(a.py,a.ty,e)}}
   else{const u=(now-a.T)/340,dodged=a.res&&a.res!=='hit'&&a.res!=='block';
     let ox=a.tx,oy=a.ty,op=1;
-    if(dodged){const dx=a.tx-a.px,dy=a.ty-a.py,n=Math.hypot(dx,dy)||1,o=ease.out(Math.min(1,u/.4))*a.vw*.25;ox+=dx/n*o;oy+=dy/n*o;op=1+.15*Math.min(1,u/.4)}
+    if(dodged){const dx=a.tx-a.px,dy=a.ty-a.py,n=Math.hypot(dx,dy)||1,o=ease.out(Math.min(1,u/.4))*a.U*.25;ox+=dx/n*o;oy+=dy/n*o;op=1+.15*Math.min(1,u/.4)}
     if(u<.3){x=ox;y=oy;pe=op}else{const k=ease.io(Math.min(1,(u-.3)/.7));x=L(ox,a.gx,k);y=L(oy,a.gy,k);pe=L(op,0,k);end=k>=1}}
-  const out=a.side?1:-1,rMax=Math.max(a.r0*1.5,Math.min(a.r0*4.4,Math.min(a.vw,a.vh)*.34)),r=a.r0+(rMax-a.r0)*Math.min(1.15,pe);
-  /* ombro: vem para perto da câmera junto com o soco */
-  const sx=a.sx+out*a.vw*.3*pe,sy=a.sy+a.vh*.1*pe;
+  const out=a.side?1:-1,rMax=Math.max(a.r0*1.5,Math.min(a.r0*L(4.4,3.3,a.wide),Math.min(a.vw,a.vh)*.34)),r=a.r0+(rMax-a.r0)*Math.min(1.15,pe);
+  /* ombro: no celular em pé vem para perto da câmera e vai para o canto junto com o soco;
+     em tela larga (a.wide = 1) fica preso no corpo, girando e crescendo junto com ele */
+  const p1=Math.min(1,pe),deg=out*(4+5*p1),big=1+.07*p1,th=deg*Math.PI/180,rx=a.sx-a.cx,ry=a.sy-a.cb;
+  const sx=L(a.sx+out*a.vw*.3*pe,a.cx+big*(rx*Math.cos(th)-ry*Math.sin(th)),a.wide),sy=L(a.sy+a.vh*.1*pe,a.cb+big*(rx*Math.sin(th)+ry*Math.cos(th)),a.wide);
   const dx=x-sx,dy=y-sy,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
   let nx=-uy,ny=ux;if(nx*out<0){nx=-nx;ny=-ny}
   const bend=(a.k==='H'?.3:.17)*(1-.55*Math.min(1,pe));
@@ -86,7 +91,7 @@ function drawPunch(a,now){
     set(E.gl,{cx:f1(x),cy:f1(y),r:f1(r),'stroke-width':f1(ow)});
     set(E.hl,{d:`M${f1(x-r*.5)} ${f1(y-r*.35)}Q${f1(x)} ${f1(y-r*.75)} ${f1(x+r*.5)} ${f1(y-r*.35)}`,'stroke-width':f1(Math.max(2,r*.1))});
   }
-  $('coach').style.transform=`translateX(-50%) rotate(${out*(4+5*Math.min(1,pe))}deg) scale(${1+.07*Math.min(1,pe)})`;
+  $('coach').style.transform=`translateX(-50%) rotate(${deg}deg) scale(${big})`;
   return end;
 }
 function dodgeTick(now){

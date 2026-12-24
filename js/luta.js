@@ -70,7 +70,9 @@ const dmgCls=d=>d>=30?'xl':d>=20?'lg':'';
 function arenaGeo(){
   const g=el=>({left:el.offsetLeft,top:el.offsetTop,width:el.offsetWidth,height:el.offsetHeight,right:el.offsetLeft+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight});
   const ar=$('ar'),hud=document.querySelector('.ahud');
-  F.geo={p:g($('fP')),e:g($('fE')),hud:g(hud),W:ar.clientWidth,H:ar.clientHeight,crowd:null};
+  /* o placar tem zoom em monitor grande: a medida dele vem da tela, não do offset */
+  const o=ar.getBoundingClientRect(),h=hud.getBoundingClientRect();
+  F.geo={p:g($('fP')),e:g($('fE')),hud:{left:h.left-o.left,right:h.right-o.left,top:h.top-o.top,bottom:h.bottom-o.top,width:h.width,height:h.height},W:ar.clientWidth,H:ar.clientHeight,crowd:null};
 }
 addEventListener('resize',()=>{if(F)F.geo=null});
 /* números em cima da cabeça: uma coluna por lutador. O novo entra embaixo e empurra os antigos para cima;
@@ -85,7 +87,7 @@ function pop(f,t,col,small,o){
   const live=[...c.children].filter(x=>!x._gone);
   const drop=x=>{x._gone=1;x.classList.add('out');Timers.set('fight',()=>x.remove(),260)};
   /* no celular deitado o espaço até o placar é menor: cabe o que der (mínimo 3) */
-  const uPx=clamp(G_u(),18,40),room=Math.max(3,(r.top+r.height*.05-F.geo.hud.bottom-6)/uPx);
+  const uPx=clamp(G_u(),18,40*GZ),room=Math.max(3,(r.top+r.height*.05-F.geo.hud.bottom-6)/uPx);
   const tot=()=>live.reduce((t,x)=>t+x._h,0);
   while(live.length>POP_MAX||(live.length>1&&tot()>room))drop(live.shift());
   let y=0;for(let n=live.length-1;n>=0;n--){live[n].style.setProperty('--y',y.toFixed(2));y+=live[n]._h}
@@ -244,8 +246,8 @@ function chat(now){
   F.bubs=(F.bubs||[]).filter(x=>x.until>now);
   /* em cima de cada lutador fica livre a coluna dos números de dano e estamina: só a largura e a altura que a pilha de números usa
      (antes era 34% da tela para cima, e no celular em pé isso cobria a plateia toda: nenhum balão aparecia) */
-  const colH=(POP_MAX+.6)*clamp(G_u(),18,40);
-  const up=r=>{const cx=r.left+r.width/2,hw=Math.min(r.width/2+30,95),base=r.top+r.height*.05;return{left:cx-hw,right:cx+hw,top:base-colH,bottom:r.top+r.height*.35}};
+  const colH=(POP_MAX+.6)*clamp(G_u(),18,40*GZ);
+  const up=r=>{const cx=r.left+r.width/2,hw=Math.min(r.width/2+30,95*GZ),base=r.top+r.height*.05;return{left:cx-hw,right:cx+hw,top:base-colH,bottom:r.top+r.height*.35}};
   const block=[pad(up(G.p),18),pad(up(G.e),18),pad(G.hud,6),...F.bubs.map(x=>x.r)];
   const hit=(a,c)=>a.l<c.r&&a.r>c.l&&a.t<c.b&&a.b>c.t;
   for(let i=ppl.length-1;i>0;i--){const j=rnd(i+1);[ppl[i],ppl[j]]=[ppl[j],ppl[i]]}

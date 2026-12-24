@@ -18,14 +18,14 @@ function sideRunner(x,u,ph,look,tired){
 }
 function treadmill(x,X,Y,L,off,inc,label,me){
   x.save();x.translate(X,Y);x.rotate(-inc);
-  x.lineWidth=2;x.strokeStyle='#2a0507';
+  x.lineWidth=Math.max(2,L*.005);x.strokeStyle='#2a0507';
   rrc(x,0,-L*.03,L,L*.07,L*.03,'#26262b');
   x.save();x.beginPath();x.rect(L*.03,-L*.03,L*.9,L*.035);x.clip();x.fillStyle='#111';x.fillRect(L*.03,-L*.03,L*.9,L*.035);
-  x.fillStyle='#3a3a40';for(let i=-1;i<14;i++){const px=L*.03+((i*L*.08-off)%(L*.9)+L*.9)%(L*.9);x.fillRect(px,-L*.03,L*.02,L*.035)}x.restore();
+  x.fillStyle='#3a3a40';for(let i=0;i<11;i++){const px=L*.01+((i*L*.92/11-off)%(L*.92)+L*.92)%(L*.92);x.fillRect(px,-L*.03,L*.02,L*.035)}x.restore();
   x.strokeStyle='#1d1d22';x.lineWidth=L*.025;x.beginPath();x.moveTo(L*.92,-L*.01);x.lineTo(L*.86,-L*.55);x.stroke();
-  x.lineWidth=2;x.strokeStyle='#2a0507';rrc(x,L*.74,-L*.66,L*.26,L*.12,L*.02,'#1f1f22');
-  x.fillStyle=me?'#7ee787':'#8ecbff';x.font=`400 ${Math.round(L*.045)}px "Russo One",Impact,sans-serif`;x.textAlign='center';x.fillText(label,L*.87,-L*.585);
-  x.strokeStyle='#1d1d22';x.lineWidth=L*.014;x.beginPath();x.moveTo(L*.6,-L*.33);x.lineTo(L*.84,-L*.38);x.stroke();
+  x.lineWidth=Math.max(2,L*.005);x.strokeStyle='#2a0507';rrc(x,L*.67,-L*.72,L*.39,L*.17,L*.025,'#1f1f22');
+  x.fillStyle=me?'#7ee787':'#8ecbff';x.font=`400 ${Math.round(L*.064)}px "Russo One",Impact,sans-serif`;x.textAlign='center';x.fillText(label,L*.865,-L*.612);
+  x.strokeStyle='#1d1d22';x.lineWidth=L*.014;x.beginPath();x.moveTo(L*.63,-L*.42);x.lineTo(L*.86,-L*.47);x.stroke();
   x.restore();
 }
 /* fundo parado (parede, janela, luz e chão): desenhado uma vez numa imagem guardada e só refeito quando a tela muda de tamanho */
@@ -42,17 +42,21 @@ function treadBg(W,H){
 function drawTread(now){
   const R=rcv();if(!R)return;const x=R.x,W=R.w,H=R.h;
   x.drawImage(treadBg(W,H),0,0,W,H);
-  const T=Q.tm||{},L=Math.min(W*(W<H?.9:.62),H*1.05),u=Math.min(H*.36,L*.6);
+  const T=Q.tm||{},wd=W>H;
+  /* o corredor manda na proporção: deitado/PC ele usa metade da altura da tela e a esteira tem 1,3x o tamanho dele; em pé a largura limita */
+  const L=wd?Math.min(H*.5,W*.26)*1.3:Math.min(W*.9,H*1.05),u=wd?L/1.3:Math.min(H*.36,L*.7);
   const inc=T.evt&&T.evt.k==='subida'&&now<T.evt.end?.09:0;
   /* esteira do rival (atrás) */
-  /* deitado: a esteira do rival vai um pouco mais para a direita (se couber) para o nome dela não ficar embaixo do seu painel */
-  const L2=L*.74,X1L=Math.max(6,W*.5-L*.58),X2=W>H?X1L+L*.75+Math.max(0,Math.min(L*.2,W-8-(X1L+L*.75+L2))):W*.5-L2*.25,Y2=H*.62;
+  /* deitado: as duas esteiras lado a lado, no meio da tela, sem passar por baixo do placar (que fica à esquerda) */
+  const L2=L*.74,span=L*1.1+L2*1.06,hudR=Math.min(320*GZ,W*.34)+12*GZ;
+  const X1=wd?Math.max(6,Math.min(Math.max((W-span)/2,hudR-L*.1),W-8-span)):Math.max(6,W*.5-L*.58),X2=wd?X1+L*1.1:Math.min(W*.5-L2*.25,W-6-L2*1.06),Y2=H*(wd?.62:.655);
   treadmill(x,X2,Y2,L2,(T.rbelt||0)*.74,inc,(T.rv||0).toFixed(1)+' km/h',0);
   x.save();x.translate(X2+L2*.42,Y2-L2*.03-Math.sin(inc)*L2*.42);x.rotate(-inc);sideRunner(x,u*.74,T.rph||0,T.rlook||COACH_LOOK(),0);x.restore();
-  x.fillStyle='rgba(30,2,5,.75)';const nm=T.rname||'';x.font=`400 ${Math.max(12,Math.round(u*.11))}px "Russo One",Impact,sans-serif`;x.textAlign='center';
-  const tw=x.measureText(nm).width+16;x.beginPath();x.roundRect?x.roundRect(X2+L2*.42-tw/2,Y2-u*.74-L2*.1-u*.2,tw,u*.16,6):x.rect(X2+L2*.42-tw/2,Y2-u*.74-L2*.1-u*.2,tw,u*.16);x.fill();x.fillStyle='#8ecbff';x.fillText(nm,X2+L2*.42,Y2-u*.74-L2*.1-u*.08);
+  /* nome do rival; em pé ele some durante os comandos (os botões ficam nesse lugar e o placar já mostra o nome) */
+  if(wd||!(T.evt&&now<T.evt.end)){x.fillStyle='rgba(30,2,5,.75)';const nm=T.rname||'';x.font=`400 ${Math.max(12,Math.round(u*.11))}px "Russo One",Impact,sans-serif`;x.textAlign='center';
+  const tw=x.measureText(nm).width+16,nx=X2+L2*.42,ny=Y2-u*.92;x.beginPath();x.roundRect?x.roundRect(nx-tw/2,ny-u*.16,tw,u*.16,6):x.rect(nx-tw/2,ny-u*.16,tw,u*.16);x.fill();x.fillStyle='#8ecbff';x.fillText(nm,nx,ny-u*.043);}
   /* sua esteira (frente) */
-  const X1=Math.max(6,W*.5-L*.58),Y1=H*.9;
+  const Y1=H*.9;
   treadmill(x,X1,Y1,L,T.belt||0,inc,(T.v||0).toFixed(1)+' km/h',1);
   x.save();x.translate(X1+L*.42,Y1-L*.03-Math.sin(inc)*L*.42);x.rotate(-inc);sideRunner(x,u,T.ph||0,T.look||{...game.char,shirt:null},now<(T.tired||0));
   /* toque: uma poeirinha sai do pé que pisou (desenhada junto com a cena, quase sem custo) */
@@ -61,7 +65,7 @@ function drawTread(now){
     x.globalAlpha=1}
   x.restore();
   /* garrafa de água no suporte */
-  if(T.water&&now<T.water.until){const bx=X1+L*.78,by=Y1-L*.4-Math.sin(inc)*L*.78;T.water.x=bx;T.water.y=by;
+  if(T.water&&now<T.water.until){const bx=X1+L*.78,by=Y1-L*.47-Math.sin(inc)*L*.78;T.water.x=bx;T.water.y=by;T.water.r=Math.max(70,L*.15);
     x.save();x.globalAlpha=.35+.25*Math.sin(now/90);x.fillStyle='#8ecbff';x.beginPath();x.arc(bx,by,L*.075,0,7);x.fill();x.restore();
     x.lineWidth=2;x.strokeStyle='#2a0507';rrc(x,bx-L*.022,by-L*.05,L*.044,L*.1,L*.012,'#3b82f6');rrc(x,bx-L*.014,by-L*.068,L*.028,L*.022,3,'#e8e1d4')}
   /* subida: indicador pequeno do pé no compasso */
@@ -130,7 +134,7 @@ function runTick(now){
 function resetBeat(){const b=$('tmBeat');if(b)b.style.display='none';['tmbL','tmbR'].forEach(i=>{const e=$(i);if(e)e.classList.remove('on')})}
 function runStep(side,t){
   const T=Q.tm;if(!T)return;
-  if(T.water&&Q._tap){const d=Math.hypot(Q._tap[0]-T.water.x,Q._tap[1]-T.water.y);if(d<70){T.st=Math.min(100,T.st+35);T.waters++;T.water=null;T.nextWater=performance.now()+8000+rnd(4000);feedback('Hidratou!','+35 de fôlego','#8ecbff');sfx(70);return 'water'}}
+  if(T.water&&Q._tap){const d=Math.hypot(Q._tap[0]-T.water.x,Q._tap[1]-T.water.y);if(d<(T.water.r||70)){T.st=Math.min(100,T.st+35);T.waters++;T.water=null;T.nextWater=performance.now()+8000+rnd(4000);feedback('Hidratou!','+35 de fôlego','#8ecbff');sfx(70);return 'water'}}
   if(T.last===side){T.wrong++;Q.miss++;Q.combo=0;T.cad*=.8;feedback('Passo trocado!','Alterne esquerda e direita','var(--bad)');sfx(0);return 'bad'}
   const iv=(t-T.lastT)/1000;if(T.lastT&&iv>.07&&iv<1.3){const c=1/iv;T.cad=T.cad?T.cad*.6+c*.4:c;T.int=iv*1000}
   T.last=side;T.lastT=t;T.steps++;(T.puffs||(T.puffs=[])).push(performance.now());if(T.puffs.length>3)T.puffs.shift();return 'ok';

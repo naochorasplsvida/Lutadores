@@ -79,6 +79,8 @@ function uiZoom(){
   const W=innerWidth,H=innerHeight,z=W>=1200&&H>=700?Math.min(1.6,Math.max(1,Math.min(W/1180,H/660))):1,r=document.documentElement.style;
   if(z>1){r.setProperty('--uiz',z.toFixed(3));r.setProperty('--vh',(H/100/z).toFixed(3)+'px');r.setProperty('--vw',(W/100/z).toFixed(3)+'px')}
   else['--uiz','--vh','--vw'].forEach(k=>r.removeProperty(k));
+  /* placares da luta e dos treinos: zoom próprio, só em tela larga (mesma condição do @media "tela larga" no estilo.css) */
+  GZ=W>H&&W>=1000&&H>=600?Math.min(2.2,Math.max(1,Math.min(W/960,H/540))):1;r.setProperty('--gz',GZ.toFixed(3));
 }
 addEventListener('resize',uiZoom);uiZoom();
 /* altura e peso: atualiza só o número enquanto arrasta (redesenhar tudo atrapalharia o arraste) */
