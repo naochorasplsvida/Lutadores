@@ -639,7 +639,8 @@ body.hc .scene{opacity:.55}
    Placares da luta e dos treinos com zoom próprio (--gz, calculado em uiZoom). Só entra em elementos que não
    dependem da posição do toque; lutadores, ringue e esteira já crescem com a tela. */
 @media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
- .ahud,.count,#qte .hud,#qte .qclock,.tms,.fb,.fphint,.ball,.pow{zoom:var(--gz)}
+ .ahud,.count,#qte .hud,#qte .qclock,.tms,.fb,.fphint,.pow{zoom:var(--gz)}
+ .ball{zoom:calc(1 + (var(--gz) - 1)*.35)} /* bolinha do saco: cresce pouco; a área de toque continua folgada (treinos.js) */
  .ctl{zoom:calc(1 + (var(--gz) - 1)*.4)} /* botões da esquiva: crescem menos para não cobrir o treinador */
  #qte .top{zoom:var(--uiz)}
  .qclock{position:absolute;top:11px;left:50%;transform:translateX(-50%);margin:0;z-index:3}
@@ -664,4 +665,26 @@ body.hc .scene{opacity:.55}
  #stats .sc{margin:0;padding:12px 20px}#stats .sc.top1{grid-column:1/-1}
  #stats .sc h3{font-size:21px}#stats .sc .note{font-size:14px}#stats .top1 p{font-size:18px}
  #stats .sr{padding:6px 0}#stats .rdh b{font-size:18px}#stats .tag{font-size:14px}
+}
+
+/* ===== v0.53 ===== */
+/* menu em tela larga: lutador grande à esquerda, título e botões à direita */
+@media (orientation:landscape) and (min-width:820px) and (min-height:541px){
+ #menu{background:radial-gradient(ellipse 55% 60% at 30% 52%,#b3222b 0,transparent 70%),var(--bg)}
+ #menu:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;align-items:center;column-gap:24px;padding-inline:max(24px,calc(50% - 540px))}
+ #menu .stage{grid-column:1;grid-row:1/5;height:100%;place-items:end center;padding-bottom:calc(9*var(--vh))}
+ #menu .stage svg{height:calc(76*var(--vh));max-height:none;max-width:100%}
+ #menu .stage::after{left:calc(-50*var(--vw));right:calc(-100*var(--vw));bottom:calc(9.5*var(--vh))}
+ #menu .logo{grid-column:2;grid-row:2;margin:0}
+ #menu h1{font-size:clamp(56px,calc(7*var(--vw)),80px)}
+ #menu .logo p{font-size:17px}
+ #menu nav{grid-column:2;grid-row:3;justify-self:center;padding-block:26px 0}
+ #menu .ver{grid-column:2;grid-row:4;align-self:end;text-align:center}
+}
+/* celular deitado: a engrenagem cobria o fim do título */
+@media (orientation:landscape) and (max-height:540px){#menu .gear{right:auto;left:calc(14px + env(safe-area-inset-left))}}
+/* estatísticas lado a lado: as linhas dividem a altura do bloco vizinho, sem sobra embaixo */
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){
+ #stats .sc,#stats .rd{display:flex;flex-direction:column}
+ #stats .rd,#stats .sr:not(.sh){flex:1 0 auto}
 }
