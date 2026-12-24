@@ -177,7 +177,9 @@ function drawStats(){
   for(let i=0;i<nR;i++){const a=(P.rounds||[])[i]||{},b=(E.rounds||[])[i]||{},da=+a.dmg||0,db=+b.dmg||0;
     const lastKo=S.how==='ko'&&i===nR-1;
     rounds.push(`<div class="rd"><div class="rdh"><b>Round ${i+1}</b><span class="tag${(lastKo?r.win:da>db)?' m':''}">${lastKo?(r.win?'Você nocauteou':'Você foi nocauteado'):da===db?'Empate':da>db?'Seu round':'Round do rival'}</span></div>`
-      +statRow('Dano',da,db,1)+statRow('Acertos',`${+a.landed||0}/${+a.thrown||0}`,`${+b.landed||0}/${+b.thrown||0}`,1,+a.landed||0,+b.landed||0)+'</div>')}
+      +statRow('Dano',da,db,1)+(nR>1?statRow('Acertos',`${+a.landed||0}/${+a.thrown||0}`,`${+b.landed||0}/${+b.thrown||0}`,1,+a.landed||0,+b.landed||0)
+        /* luta de um round só: abre os acertos em três linhas para o bloco não ficar quase vazio */
+        :statRow('Acertos',+a.landed||0,+b.landed||0,1)+statRow('Golpes tentados',+a.thrown||0,+b.thrown||0,0)+statRow('Precisão',pct(+a.landed||0,+a.thrown||0),pct(+b.landed||0,+b.thrown||0),1,(+a.landed||0)/(+a.thrown||1),(+b.landed||0)/(+b.thrown||1)))+'</div>')}
   $('statsBody').innerHTML=`<div class="card sc top1"><h3>${r.win?'Vitória':'Derrota'}</h3><p>${esc(`${r.win?'Você venceu':'Você perdeu para'} ${r.opp} ${r.how}.`)}</p></div>`
     +card('Dano por golpe',ATK_NAMES.map(([k,n])=>statRow(n,`${g(P,k).d}<small>${g(P,k).l}/${g(P,k).t}</small>`,`${g(E,k).d}<small>${g(E,k).l}/${g(E,k).t}</small>`,1,g(P,k).d,g(E,k).d)),'Número grande: dano causado. Embaixo: acertos / golpes tentados.')
     +card('Ataque',[statRow('Golpes acertados',st.p.landed,st.e.landed,1),statRow('Precisão',pct(st.p.landed,st.p.thrown),pct(st.e.landed,st.e.thrown),1,st.p.landed/(st.p.thrown||1),st.e.landed/(st.e.thrown||1)),

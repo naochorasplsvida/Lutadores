@@ -313,7 +313,7 @@ $('qte').addEventListener('pointerdown',e=>{
   if(qMode==='corda'){e.preventDefault();return qTap(evT(e))}
   if(!Q.ball)return;
   const r=$('ball').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-  if(Math.hypot(dx,dy)<=r.width/2+24){e.preventDefault();qTap(evT(e))}
+  if(Math.hypot(dx,dy)<=r.width/2+24*GZ){e.preventDefault();qTap(evT(e))}
 });
 addEventListener('keydown',e=>{
   if(scr!=='qte'||!Q||Q.state!=='run'||e.repeat)return;
