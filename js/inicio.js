@@ -41,16 +41,19 @@ document.addEventListener('click',e=>{
       return go('criar');
     case 'rand':Object.assign(draft,{skin:rnd(SK.length),hair:rnd(HS.length),hairC:rnd(HC.length),beard:rnd(BD.length),eyes:rnd(EY.length),shorts:rnd(CL.length),gloves:rnd(CL.length)});return drawCreator();
     case 'ok':
-      if(!draft.first.trim()){$('err').textContent='Dê um nome ao seu lutador.';return $('fFirst').focus()}
-      if(!draft.last.trim()){$('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
+      if(!draft.first.trim()||!draft.last.trim()){if(tab!=='corpo'){tab='corpo';drawCreator()} /* a aba Corpo mostra os campos de nome */
+        if(!draft.first.trim()){$('err').textContent='Dê um nome ao seu lutador.';return $('fFirst').focus()}
+        $('err').textContent='Falta o sobrenome.';return $('fLast').focus()}
       draft.first=draft.first.trim();draft.last=draft.last.trim();store.set('char',draft);
       newGame();return go('hub');
     case 'eqBack':if(eqRole){eqRole=null;return drawEquipe()}return go('hub');
+    case 'tipOk':game.tip=1;persist();$('tipOv').hidden=true;return;
     case 'pickOk':if(pickSel)closePick(pickSel);return;
     case 'pickDef':return closePick('equilibrado');
-    case 'goFight':if(left()>0){game.day=game.next.day;persist()}return go('vs');
-    case 'fight':return go('arena');
-    case 'aSpd':F&&(F.speed=F.speed>=4?1:F.speed*2,store.set('fspd',F.speed),$('aSpd').textContent=F.speed+'x');return;
+    /* pular para a luta: pergunta se ainda há dias de treino; os dias só passam ao tocar em Lutar (Voltar não perde nada) */
+    case 'goFight':{const l=left();if(l>0)return ask(`Ainda ${l===1?'falta 1 dia':`faltam ${l} dias`} de treino. Ir para a luta mesmo assim? Os dias só passam se você tocar em Lutar.`,'Cancelar','Ir para a luta',()=>go('vs'));return go('vs')}
+    case 'fight':if(left()>0){game.day=game.next.day;persist()}return go('arena');
+    case 'aSpd':F&&(F.speed=F.speed>=4?1:F.speed*2,store.set('fspd',F.speed),$('aSpd').textContent='Vel. '+F.speed+'x');return;
     case 'qteGo':return qteBegin();
     case 'qteQuick':{const st=MG[qMode].s,g=1+(Math.random()<.35?1:0);game.stats[st]+=g;game.day++;persist();qteLeave();
       return toast(left()<=0?`+${g} ${ST[st]} · Hoje é dia de luta!`:`+${g} ${ST[st]} · ${fmt(game.day)}`)}
@@ -70,6 +73,14 @@ document.addEventListener('click',e=>{
   }
 });
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('modal').hidden=true;mCb.no?.()}});
+/* monitor grande: zoom da interface proporcional à tela (os menus foram desenhados para ~1180x660).
+   Só liga a partir de 1200x700; no celular e em telas comuns fica 1. --vh/--vw descontam o zoom (ver estilo.css). */
+function uiZoom(){
+  const W=innerWidth,H=innerHeight,z=W>=1200&&H>=700?Math.min(1.6,Math.max(1,Math.min(W/1180,H/660))):1,r=document.documentElement.style;
+  if(z>1){r.setProperty('--uiz',z.toFixed(3));r.setProperty('--vh',(H/100/z).toFixed(3)+'px');r.setProperty('--vw',(W/100/z).toFixed(3)+'px')}
+  else['--uiz','--vh','--vw'].forEach(k=>r.removeProperty(k));
+}
+addEventListener('resize',uiZoom);uiZoom();
 /* altura e peso: atualiza só o número enquanto arrasta (redesenhar tudo atrapalharia o arraste) */
 $('opts').addEventListener('input',e=>{const t=e.target;if(t.id==='fCm'){draft.cm=+t.value;$('vCm').textContent=(draft.cm/100).toFixed(2).replace('.',',')+' m'}else if(t.id==='fKg'){draft.kg=+t.value;$('vKg').textContent=draft.kg+' kg'}});
 ['fFirst','fLast'].forEach(id=>$(id).addEventListener('input',e=>{draft[id==='fFirst'?'first':'last']=e.target.value;$('prevName').textContent=full(draft);$('err').textContent=''}));

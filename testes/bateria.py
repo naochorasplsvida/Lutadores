@@ -34,6 +34,9 @@ def criar(pg,nome='Teste',sob='Bateria'):
     for v in 'flrb':pg.tap(f'[data-pv={v}]')
     pg.tap('#ok');check(tela(pg)=='criar','criação: confirmar sem nome deveria ficar na tela')
     pg.fill('#fFirst',nome);pg.fill('#fLast',sob);pg.tap('#ok')
+    if tela(pg)=='hub':
+        check(vis(pg,'#tipOv'),'carreira nova: boas-vindas não apareceu');pg.tap('#tipOk')
+        check(not vis(pg,'#tipOv'),'carreira nova: boas-vindas não fechou')
     check(tela(pg)=='hub','criação: deveria ir para a carreira')
     check(not vis(pg,'#pickOv'),'criação: janela de personalidade apareceu para personagem novo')
     check('Técnico' in pg.locator('#hubBody').text_content() and 'Médio' in pg.locator('#hubBody').text_content(),'carreira: físico/personalidade não aparecem')
@@ -90,7 +93,10 @@ def luta(pg):
     pg.tap('[data-sec="geral"]');pg.tap('[data-fs="4"]');pg.tap('#cfgBack')
     if vis(pg,'#cfgBack'):pg.tap('#cfgBack')
     pg.evaluate("cfg.crowd='anim';cfg.chat=true;store.set('cfg',cfg);applyCfg()")  # a passada pelas configurações deixa 'Sem torcida' marcado
-    pg.tap('#goFight');check(tela(pg)=='vs','luta: prévia não abriu');pg.tap('#fight')
+    d0=pg.evaluate('game.day');pg.tap('#goFight');check(vis(pg,'#modal'),'luta: faltando dias deveria pedir confirmação')
+    pg.tap('#mYes');check(tela(pg)=='vs','luta: prévia não abriu');check(pg.evaluate('game.day')==d0,'luta: abrir a prévia não deveria gastar dias')
+    pg.tap('#vs nav .btn:not(.main)');check(tela(pg)=='hub' and pg.evaluate('game.day')==d0,'luta: voltar da prévia perdeu dias')
+    pg.tap('#goFight');pg.tap('#mYes');pg.tap('#fight')
     pg.evaluate("window.__bub=0;new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('bub'))setTimeout(()=>{if(!n.isConnected)return;window.__bub++;const a=n.getBoundingClientRect();for(const o of document.querySelectorAll('#aFx .bub'))if(o!==n){const c=o.getBoundingClientRect();if(a.left<c.right&&a.right>c.left&&a.top<c.bottom&&a.bottom>c.top)window.__over=(window.__over||0)+1}},100)}))).observe(document.getElementById('aFx'),{childList:true})")
     t0=time.time();pops=0
     while time.time()-t0<150 and pg.locator('#result').is_hidden():

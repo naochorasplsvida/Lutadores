@@ -63,7 +63,7 @@ function fixGame(g){
   g.stats=Object.fromEntries(Object.keys(ST).map(k=>[k,cleanStat(st[k])]));
   ['day','n','w','l','streak','money'].forEach(k=>g[k]=Math.max(0,Math.round(num(+g[k],0))));
   if(g.last===undefined)g.last=null;
-  g.staff=cleanStaff(g.staff);if(!isObj(g.pool))delete g.pool;g.carry=Number.isFinite(+g.carry)?Math.min(1,Math.max(0,+g.carry)):0;
+  g.staff=cleanStaff(g.staff);if(!isObj(g.pool))delete g.pool;g.carry=Number.isFinite(+g.carry)?Math.min(1,Math.max(0,+g.carry)):0;g.tip=g.tip?1:0;
   const nx=g.next;
   if(!nx||!nx.opp||!nx.opp.stats||!Number.isFinite(nx.day)){const keep=game;game=g;g.n=Math.max(0,g.n-1);schedule();game=keep}
   else{const had=isObj(nx.opp)&&nx.opp.cls;nx.opp=cleanChar(nx.opp);nx.opp.stats=isObj(nx.opp.stats)?nx.opp.stats:{};Object.keys(ST).forEach(k=>nx.opp.stats[k]=cleanStat(nx.opp.stats[k]));

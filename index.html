@@ -24,7 +24,7 @@
     <button class="btn" id="menuSaves">Saves</button>
     <button class="btn" data-go="config">Configurações</button>
   </nav>
-  <div class="ver">Versão 0.50</div>
+  <div class="ver">Versão 0.51</div>
 </section>
 
 <!-- CRIAR PERSONAGEM -->
@@ -52,14 +52,14 @@
     <nav class="hopts">
       <button class="btn main hgo" id="goFight"><span id="goTxt">Ir direto para a luta</span><small id="goSub"></small></button>
       <button class="btn" data-go="treino">Treinar</button>
-      <button class="btn" data-go="loja">Loja</button>
+      <button class="btn" data-go="loja">Loja <em class="soon">em breve</em></button>
       <button class="btn wide" data-go="equipe">Treinador e auxiliares</button>
       <button class="btn" data-go="cal">Calendário</button>
       <button class="btn" data-go="saves">Salvar</button>
-      <button class="btn wide" data-go="social">Redes sociais</button>
+      <button class="btn wide" data-go="social">Redes sociais <em class="soon">em breve</em></button>
     </nav>
     <div class="hfig"><div class="fig" id="hubFig"></div><h3 id="hubName"></h3><p id="hubRec"></p><p id="hubBody"></p></div>
-    <div class="card hstat"><h3>Status</h3><div class="stats" id="hubStats"></div><p class="pw" id="hubPow"></p></div>
+    <div class="card hstat"><h3>Status <small id="hubScale"></small></h3><div class="stats" id="hubStats"></div><p class="pw" id="hubPow"></p></div>
   </div>
 </section>
 
@@ -128,7 +128,7 @@
     <svg class="scene front cwa f" id="arFA" viewBox="0 0 2400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <div class="ahud">
       <div class="pbox"><b id="nP"></b><div class="bars"><div class="hpb"><i id="hpP"></i></div><div class="stb" id="sbP"><span class="tr" id="trP"></span><i id="stP"></i></div></div><small id="tgP"></small><em class="sn" id="snP"></em></div>
-      <div class="mid"><div class="clock"><span id="aRound">Round 1</span><b id="aTime">1:00</b></div><button class="spd" id="aSpd" aria-label="Velocidade da luta">1x</button></div>
+      <div class="mid"><div class="clock"><span id="aRound">Round 1</span><b id="aTime">1:00</b></div><button class="spd" id="aSpd" aria-label="Velocidade da luta">Vel. 1x</button></div>
       <div class="pbox r"><b id="nE"></b><div class="bars"><div class="hpb"><i id="hpE"></i></div><div class="stb" id="sbE"><span class="tr" id="trE"></span><i id="stE"></i></div></div><small id="tgE"></small><em class="sn" id="snE"></em></div>
     </div>
     <div class="fx" id="aFx"></div>
@@ -183,6 +183,10 @@
 
 <!-- HORIZONTAL (celular deitado) -->
 
+<!-- boas-vindas: aparece uma vez, no começo da primeira carreira -->
+<div class="pick" id="tipOv" hidden role="dialog" aria-modal="true" aria-labelledby="tipT"><div class="card"><h3 id="tipT">Bem-vindo à sua carreira!</h3>
+<ul class="tipl"><li><b>Treinar</b> gasta 1 dia e aumenta um atributo.</li><li>Uma vez por semana tem <b>luta</b>. Vencer aumenta o hype, o público e o cachê.</li><li>Com o dinheiro dos cachês você contrata <b>treinador e auxiliares</b>.</li><li>Quer lutar antes? Toque em <b>Ir direto para a luta</b>.</li></ul>
+<nav><button class="btn main" id="tipOk">Começar</button></nav></div></div>
 <!-- janela de personalidade para lutadores criados antes dessa novidade -->
 <div class="pick" id="pickOv" hidden role="dialog" aria-modal="true" aria-labelledby="pickT"><div class="card"><h3 id="pickT">Personalidade do lutador</h3><p>Novidade: cada lutador agora tem um jeito de lutar. Escolha o do seu. Depois de confirmar, não dá para trocar.</p><div id="pickList"></div><nav><button class="btn" id="pickDef">Seguir com a padrão (Equilibrado)</button><button class="btn main" id="pickOk" disabled>Confirmar</button></nav></div></div>
 <div class="modal" id="modal" hidden><div><p id="mText"></p><nav><button class="btn" id="mNo"></button><button class="btn main" id="mYes"></button></nav></div></div>

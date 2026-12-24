@@ -19,6 +19,8 @@ function drawCreator(){
   document.querySelectorAll('#pvw button').forEach(b=>{const on=b.dataset.pv===pv;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('prevName').textContent=full(draft);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  /* Físico e Estilo têm listas longas: a prévia encolhe (e deitado os campos de nome somem) para sobrar espaço */
+  $('criar').classList.toggle('long',tab==='fisico'||tab==='estilo');
   const sw=(k,a,l)=>`<div class="row"><p>${l}</p><div class="sw">${a.map((c,i)=>`<button class="dot${draft[k]===i?' on':''}" style="--c:${c}" data-k="${k}" data-v="${i}" aria-label="${l} ${i+1}" aria-pressed="${draft[k]===i}"></button>`).join('')}</div></div>`;
   const ch=(k,a,l)=>`<div class="row"><p>${l}</p><div class="chips">${a.map((t,i)=>`<button class="chip${draft[k]===i?' on':''}" data-k="${k}" data-v="${i}" aria-pressed="${draft[k]===i}">${t}</button>`).join('')}</div></div>`;
   $('opts').innerHTML={
@@ -78,7 +80,10 @@ function openPick(){pickSel=null;$('pickList').innerHTML=styleList(null);$('pick
 function choosePick(k){pickSel=k;$('pickList').innerHTML=styleList(k);$('pickOk').disabled=false}
 function closePick(style){game.char.style=style;persist();$('pickOv').hidden=true;drawHub();toast(`Personalidade: ${styleName(style)}`)}
 
-const statRows=st=>Object.keys(ST).map(k=>`<div class="stat"><span>${ST[k]}</span><div class="bar"><i style="width:${Math.min(100,st[k]*2)}%"></i></div><b>${st[k]}</b></div>`).join('');
+/* escala das barras: 50, 100, 200, 400... dobra quando o maior atributo passa de 90% da escala (antes era fixa em 50 e tudo enchia) */
+const statScale=st=>{const m=Math.max(...Object.values(st));let S=50;while(m>S*.9)S*=2;return S};
+const statBar=(v,S)=>`<div class="bar"><i style="width:${Math.min(100,v/S*100).toFixed(1)}%"></i></div>`;
+const statRows=(st,S=statScale(st))=>Object.keys(ST).map(k=>`<div class="stat"><span>${ST[k]}</span>${statBar(st[k],S)}<b>${st[k]}</b></div>`).join('');
 const left=()=>game.next.day-game.day;
 
 function drawHub(){
@@ -88,8 +93,10 @@ function drawHub(){
   $('hubName').textContent=full(game.char);
   $('hubRec').textContent=`Cartel: ${game.w} vitórias · ${game.l} derrotas`;
   $('hubBody').textContent=`${bodyTxt(game.char)} · ${game.char.style?styleName(game.char.style):'Sem personalidade'}`;
-  $('hubStats').innerHTML=statRows(game.stats);
-  $('hubPow').innerHTML=`Poder total: <b>${pow(game.stats)}</b><br>Dinheiro: <b>${brl(game.money)}</b>`;
+  const S=statScale(game.stats);$('hubStats').innerHTML=statRows(game.stats,S);$('hubScale').textContent=`barras de 0 a ${S}`;
+  const tc=teamCost(),short=tc>0&&game.money<tc;
+  $('hubPow').innerHTML=`Poder total: <b>${pow(game.stats)}</b><br>Dinheiro: <b>${brl(game.money)}</b>`+(short?`<br><span class="warn">O dinheiro não cobre os salários da semana (${brl(tc)}). Quem não receber sai da equipe depois da luta.</span>`:'');
+  if(!game.tip&&game.w+game.l===0&&game.day===0&&game.char.style)$('tipOv').hidden=false;
   const n=game.next,o=n.opp,l=left();
   if(!game.char.style&&$('pickOv').hidden)openPick();
   $('goTxt').textContent=l>0?'Ir direto para a luta':'Ir para a luta';
@@ -100,7 +107,7 @@ function drawTrain(){
   $('trDay').textContent=`Faltam ${left()} ${left()===1?'dia':'dias'}`;
   const block=left()<=0;
   $('trNote').textContent=block?'Hoje é dia de luta. Não dá para treinar agora.':'Cada treino gasta 1 dia e aumenta um atributo.';
-  $('trList').innerHTML=TR.map((t,i)=>`<button class="tr" data-train="${i}"${block?' disabled':''}><div class="h"><b>${t.n}</b><em>${t.mini?'Minigame · ':''}+ ${ST[t.s]}</em></div><p>${t.d}</p><div class="stat"><span>${ST[t.s]}</span><div class="bar"><i style="width:${Math.min(100,game.stats[t.s]*2)}%"></i></div><b>${game.stats[t.s]}</b></div></button>`).join('');
+  $('trList').innerHTML=TR.map((t,i)=>`<button class="tr" data-train="${i}"${block?' disabled':''}><div class="h"><b>${t.n}</b><em>${t.mini?'Minigame · ':''}+ ${ST[t.s]}</em></div><p>${t.d}</p><div class="stat"><span>${ST[t.s]}</span>${statBar(game.stats[t.s],statScale(game.stats))}<b>${game.stats[t.s]}</b></div></button>`).join('');
 }
 function train(i){
   if(left()<=0)return toast('Hoje é dia de luta!');

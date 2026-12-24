@@ -58,7 +58,7 @@ function startArena(){
   Object.assign(F,{last:performance.now(),speed:validSpeed(store.get('fspd',1))});
   Object.assign(F.p,{c:game.char,el:$('fP'),name:full(game.char)});Object.assign(F.e,{c:game.next.opp,el:$('fE'),name:full(game.next.opp)});
   ['fP','fE'].forEach(i=>{$(i).className='ff '+(i==='fP'?'pl':'en');$(i).style.transform=''});
-  $('nP').textContent=F.p.name;$('nE').textContent=F.e.name;$('aSpd').textContent=F.speed+'x';
+  $('nP').textContent=F.p.name;$('nE').textContent=F.e.name;$('aSpd').textContent='Vel. '+F.speed+'x';
   $('aFx').innerHTML='';F.chatAt=performance.now()+1200;F.lastHit=0;F.bigHit=-9e9;F.cols=null;
   ['P','E'].forEach(k=>{$('sn'+k).className='sn';$('tr'+k).style.transform='scaleX(1)'});SND.ambStart();
   F.raf=requestAnimationFrame(aLoop);
