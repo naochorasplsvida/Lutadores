@@ -688,3 +688,11 @@ body.hc .scene{opacity:.55}
  #stats .sc,#stats .rd{display:flex;flex-direction:column}
  #stats .rd,#stats .sr:not(.sh){flex:1 0 auto}
 }
+
+/* ===== v0.54: aviso de versão nova no menu ===== */
+#menu .upd{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));max-width:calc(100% - 88px);height:48px;padding:0 7px 0 14px;display:flex;align-items:center;gap:10px;border-radius:14px;background:var(--deep);color:var(--ink);font-size:14px;z-index:2;box-shadow:0 4px 0 var(--line)}
+#menu .upd[hidden]{display:none} #menu .upd span{line-height:1.15;text-align:left}
+#menu .upd b{flex:none;background:var(--acc);color:#3a0609;border-radius:9px;padding:8px 11px;font-weight:700}
+#menu .upd:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+/* celular deitado: ao lado da engrenagem, que fica nesse canto */
+@media (orientation:landscape) and (max-height:540px){#menu .upd{left:calc(72px + env(safe-area-inset-left))}}
